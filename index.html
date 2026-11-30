@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="kk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4aa8ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TÖBE PRO">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>TÖBE PRO</title>
+<style>
+:root{--ink:#0b1c2a;--mu:rgba(11,28,42,.55);--bl:#0a84ff;--gn:#1fb85a;--or:#f08c00;--rd:#e5362b;--gl:rgba(255,255,255,.52);--gb:rgba(255,255,255,.75);--gs:0 8px 32px rgba(20,60,110,.14);--hi:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25);--sep:rgba(11,28,42,.1);--in:rgba(255,255,255,.55);--bgc:#dbe9f7}
+:root[data-theme=dark]{--ink:#f2f6fa;--mu:rgba(242,246,250,.6);--bl:#4aa3ff;--gn:#3fd77a;--or:#ffb340;--rd:#ff6b61;--gl:rgba(40,52,70,.45);--gb:rgba(255,255,255,.16);--gs:0 8px 32px rgba(0,0,0,.4);--hi:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04);--sep:rgba(255,255,255,.12);--in:rgba(255,255,255,.08);--bgc:#070d16}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font:17px/1.3 -apple-system,system-ui,"SF Pro Text",Roboto,sans-serif;color:var(--ink);background:var(--bgc);padding-top:env(safe-area-inset-top,0)}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75}
+.bg i:nth-child(1){width:320px;height:320px;background:#4aa8ff;top:-80px;left:-90px}
+.bg i:nth-child(2){width:300px;height:300px;background:#9b7cff;top:38%;right:-120px}
+.bg i:nth-child(3){width:280px;height:280px;background:#2ed1c0;bottom:-90px;left:-40px}
+.bg i:nth-child(4){width:160px;height:160px;background:#ffb340;top:22%;left:30%;opacity:.45}
+:root[data-theme=dark] .bg i{opacity:.4}
+main{height:100%;overflow-y:auto;padding:0 16px calc(104px + env(safe-area-inset-bottom,0))}
+.hd{display:flex;align-items:center;gap:10px;margin:14px 2px 10px}
+h1{font-size:32px;font-weight:700;letter-spacing:.2px;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl{background:var(--gl);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);border:1px solid var(--gb);box-shadow:var(--gs),var(--hi)}
+.ib{border:0;border-radius:50%;width:44px;height:44px;color:var(--bl);font:600 24px/1 -apple-system,system-ui;flex:none}
+.lang{display:flex;border-radius:99px;padding:3px;flex:none}
+.lang button{border:0;background:none;color:var(--ink);font:600 13px -apple-system,system-ui;min-height:34px;min-width:42px;border-radius:99px}
+.lang button[aria-pressed=true]{background:var(--bl);color:#fff}
+.grp{border-radius:22px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 16px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:16px;border-top:1px solid var(--sep)}
+.row .t{flex:1;min-width:0}.row small{display:block;color:var(--mu);font-size:14px}
+.row b{font-weight:600;font-variant-numeric:tabular-nums}
+.go{cursor:pointer}.go::after{content:"›";color:var(--mu);font-size:24px;margin-left:2px}
+.row input,.row select{width:48%;border:0;background:var(--in);border-radius:10px;font:inherit;color:var(--bl);text-align:right;padding:9px 12px;outline:0;min-height:40px}
+.row input:focus{box-shadow:0 0 0 2px var(--bl)}
+h3{font-size:13px;font-weight:500;color:var(--mu);text-transform:uppercase;letter-spacing:.4px;margin:22px 18px 8px;display:flex;justify-content:space-between;align-items:center}
+h3 button{border:0;background:none;color:var(--bl);font:600 15px -apple-system,system-ui;text-transform:none;letter-spacing:0}
+.av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#4aa8ff,#7c6cff);color:#fff;display:grid;place-items:center;font-weight:600;flex:none;box-shadow:var(--hi)}
+.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.gn{color:var(--gn);background:rgba(31,184,90,.16)}.or{color:var(--or);background:rgba(240,140,0,.16)}.bl{color:var(--bl);background:rgba(10,132,255,.15)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{border-radius:22px;padding:16px}.stat small{color:var(--mu);font-size:14px}.stat div{font-size:24px;font-weight:700;margin-top:4px}
+.btn{display:block;width:100%;border:0;border-radius:18px;color:#fff;font-weight:600;font-size:17px;font-family:inherit;min-height:54px;margin-top:14px;background:linear-gradient(180deg,#3b9bff,#0a6ee6);box-shadow:0 8px 20px rgba(10,110,230,.35),inset 0 1px 0 rgba(255,255,255,.5)}
+.btn:active{transform:scale(.98)}.btn[disabled]{opacity:.4}
+.btn.d{background:var(--gl);color:var(--rd);box-shadow:var(--hi);border:1px solid var(--gb)}
+.seg{display:flex;border-radius:16px;padding:4px;margin-bottom:6px}
+.seg button{flex:1;border:0;background:none;font:500 15px -apple-system,system-ui;color:var(--ink);min-height:40px;border-radius:12px}
+.seg button[aria-pressed=true]{background:var(--gb);box-shadow:0 2px 8px rgba(0,0,0,.12),var(--hi);font-weight:600}
+canvas{width:100%;height:300px;display:block;border-radius:22px;touch-action:none}
+.tools{display:flex;gap:8px;margin-top:10px}.tools button{flex:1;border:0;border-radius:16px;color:var(--bl);font-weight:600;font-size:16px;font-family:inherit;min-height:48px}
+.warn{background:rgba(240,140,0,.16);color:var(--or);border-radius:18px;padding:12px 14px;margin:12px 0;font-size:15px;border:1px solid rgba(240,140,0,.25)}
+.note{color:var(--mu);font-size:13px;margin:8px 18px}
+.empty{text-align:center;padding:34px 18px;color:var(--mu)}
+.tot b{font-size:26px}
+nav{position:fixed;left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0));display:flex;border-radius:30px;padding:6px}
+nav button{flex:1;border:0;background:none;color:var(--mu);font:500 11px -apple-system,system-ui;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;border-radius:24px}
+nav button[aria-current=page]{color:var(--bl);background:var(--in);box-shadow:var(--hi)}
+nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.po{display:none}
+@media print{.bg,nav,.hd,.noprint{display:none!important}body{background:#fff;color:#000}.po{display:block}main{overflow:visible;padding:0}.gl{background:none!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important}.row b,.row .t,.po{color:#000}}
+</style></head><body>
+<div class="bg"><i></i><i></i><i></i><i></i></div>
+<main><div class="hd"><button class="ib gl" id="bk" hidden aria-label="back">‹</button><h1 id="ttl"></h1><span id="act"></span><div class="lang gl" id="lang"></div></div><div id="v"></div></main>
+<nav class="gl" id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('ru-RU'),money=n=>Math.round(n).toLocaleString('ru-RU')+' ₸',dstr=d=>new Date(d).toLocaleDateString('ru-RU'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+// Бастапқы сандар тек МЫСАЛ: Баптау бөлімінде өз материалыңызға қарай өзгертіңіз
+let P={lang:'kk',theme:'auto',pvc:{roll:3.2,stretch:7,res:5,mat:1500},fabric:{roll:5,stretch:2,res:5,mat:4500},work:2000,prof:700,spot:2500,lust:5000};
+const L=(k,r)=>P.lang==='ru'?r:k;
+// ---- DB
+const STORES=['clients','projects','rooms','measurements','roomPoints','materials','priceList','calculations','estimates','payments','photos','settings'];
+let dbp;const open=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('tobepro',1);r.onupgradeneeded=()=>STORES.forEach(s=>r.result.objectStoreNames.contains(s)||r.result.createObjectStore(s,{keyPath:'id'}));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+const tx=(s,m,f)=>open().then(db=>new Promise((ok,no)=>{const t=db.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
+const all=s=>tx(s,'readonly',o=>o.getAll()),get=(s,id)=>tx(s,'readonly',o=>o.get(id)),put=(s,v)=>tx(s,'readwrite',o=>o.put(v)),del=(s,id)=>tx(s,'readwrite',o=>o.delete(id));
+const savePrefs=()=>put('settings',{id:'prefs',...P});
+// ---- geometry & calc
+const area=p=>Math.abs(p.reduce((a,q,i)=>{const r=p[(i+1)%p.length];return a+q.x*r.y-r.x*q.y},0))/2;
+const peri=p=>p.reduce((a,q,i)=>{const r=p[(i+1)%p.length];return a+Math.hypot(q.x-r.x,q.y-r.y)},0);
+const bbox=p=>{const xs=p.map(q=>q.x),ys=p.map(q=>q.y);return{w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)}};
+function calcRoom(pts,type,p){const A=area(pts),b=bbox(pts),lg=Math.max(b.w,b.h),sh=Math.min(b.w,b.h),k=1-p.stretch/100,r=p.res/100,roll=p.roll||1;
+ const cl=lg*k+2*r,cs=sh*k+2*r,strips=Math.ceil(cs/roll-1e-9),mat=strips*roll*cl,o={A,cl,cs,strips,mat,waste:mat-A,seams:0,seamLen:0,warn:false};
+ if(type==='pvc'){o.seams=strips-1;o.seamLen=o.seams*cl}else if(strips>1)o.warn=true;return o}
+function est(rooms,E){let lines=[],rs=[],A=0,per=0,warn=false;
+ rooms.forEach(r=>{const c=calcRoom(r.pts,E.type,E.p);rs.push({n:r.name,...c});A+=c.A;per+=peri(r.pts);warn=warn||c.warn;lines.push([r.name+' · '+fmt(c.mat)+' м²',c.mat*E.p.mat])});
+ lines.push([L('Монтаж','Монтаж')+' · '+fmt(A)+' м²',A*E.work]);lines.push([L('Профиль','Профиль')+' · '+fmt(per)+' м',per*E.prof]);
+ if(E.spotN>0)lines.push([L('Спот','Споты')+' · '+E.spotN+' '+L('дана','шт'),E.spotN*E.spot]);
+ if(E.lustN>0)lines.push([L('Люстра','Люстра')+' · '+E.lustN+' '+L('дана','шт'),E.lustN*E.lust]);
+ return{lines,rs,A,warn,total:lines.reduce((a,l)=>a+l[1],0)}}
+// ---- shell
+const ic=['<path d="M3 11l9-8 9 8M5 10v10h14V10"/>','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'];
+let tab=0,stack=[];
+const go=(v,x={})=>{stack.push({v,...x});render()},back=()=>{stack.pop();render()},setTab=i=>{tab=i;stack=[];render()};
+function applyTheme(){const d=P.theme==='dark'||(P.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.lang=P.lang}
+matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',applyTheme);
+$('#bk').onclick=back;
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)setTab(+b.dataset.i)};
+$('#lang').onclick=e=>{const b=e.target.closest('button');if(b){P.lang=b.dataset.l;savePrefs();render()}};
+$('#v').onclick=e=>{const g=e.target.closest('[data-go]');if(g){const[v,id]=g.dataset.go.split('|');go(v,{id})}};
+async function render(){applyTheme();const cur=stack[stack.length-1]||{v:['projects','clients','settings'][tab]};
+ const r=await VIEWS[cur.v](cur);
+ $('#ttl').textContent=r.t;$('#act').innerHTML=r.a||'';$('#bk').hidden=!stack.length;
+ $('#lang').innerHTML=['kk','ru'].map(l=>`<button data-l="${l}" aria-pressed="${P.lang===l}">${l==='kk'?'ҚАЗ':'РУС'}</button>`).join('');
+ $('#nav').innerHTML=[L('Объектілер','Объекты'),L('Клиенттер','Клиенты'),L('Баптау','Настройки')].map((x,j)=>`<button data-i="${j}" ${tab===j?'aria-current="page"':''}><svg viewBox="0 0 24 24">${ic[j]}</svg>${x}</button>`).join('');
+ $('#v').innerHTML=r.h;$('main').scrollTop=0;r.b&&r.b()}
+const inp=(label,id,val,type='text',extra='')=>`<div class="row"><span class="t">${label}</span><input id="${id}" type="${type}" ${type==='number'?'inputmode="decimal" step="any"':''} value="${esc(val)}" ${extra}></div>`;
+const plus=(v,x='')=>`<button class="ib gl" data-plus="${v}" ${x} aria-label="+">+</button>`;
+const bindPlus=(fn)=>{const b=$('[data-plus]');if(b)b.onclick=fn};
+const pay=async pid=>(await all('payments')).filter(p=>p.projectId===pid);
+const lastEst=async pid=>(await all('estimates')).filter(e=>e.projectId===pid).sort((a,b)=>b.date-a.date)[0];
+async function status(pid){const e=await lastEst(pid),paid=(await pay(pid)).reduce((a,p)=>a+p.amount,0);
+ return{e,paid,tot:e?e.total:0,pill:!e?['bl',L('Смета жоқ','Без сметы')]:paid>=e.total&&e.total>0?['gn',L('Төленді','Оплачено')]:paid>0?['or',L('Аванс','Аванс')]:['bl',L('Смета','Смета')]}}
+const VIEWS={
+async projects(){const ps=(await all('projects')).sort((a,b)=>b.date-a.date),cs=await all('clients'),cn=id=>cs.find(c=>c.id===id)?.name||'';
+ const st=await Promise.all(ps.map(p=>status(p.id)));const un=st.reduce((a,s)=>a+Math.max(0,s.tot-s.paid),0);
+ return{t:'TÖBE PRO',a:plus('p'),h:`<div class="stats"><div class="stat gl"><small>${L('Объектілер','Объекты')}</small><div>${ps.length}</div></div><div class="stat gl"><small>${L('Төленбеген','Не оплачено')}</small><div>${money(un)}</div></div></div>`+
+ (ps.length?`<h3>${L('Объектілер','Объекты')}</h3><div class="grp gl">${ps.map((p,i)=>`<div class="row go" data-go="project|${p.id}"><div class="av">${esc(p.title[0]||'?')}</div><div class="t">${esc(p.title)}<small>${esc(cn(p.clientId))}</small></div><div style="text-align:right"><b>${st[i].tot?money(st[i].tot):''}</b><br><span class="pill ${st[i].pill[0]}">${st[i].pill[1]}</span></div></div>`).join('')}</div>`:`<div class="empty">${L('Объект жоқ. Бірінші объектіні қосыңыз.','Объектов нет. Добавьте первый объект.')}</div><button class="btn" id="n">${L('Объект қосу','Добавить объект')}</button>`),
+ b(){bindPlus(()=>go('projNew'));const n=$('#n');if(n)n.onclick=()=>go('projNew')}}},
+async projNew(){const cs=await all('clients');
+ return{t:L('Жаңа объект','Новый объект'),h:`<div class="grp gl">${inp(L('Атауы','Название'),'ti','')}${inp(L('Мекенжай','Адрес'),'ad','')}<div class="row"><span class="t">${L('Клиент','Клиент')}</span><select id="cl"><option value="">—</option>${cs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div></div><div class="note">${cs.length?'':L('Клиент жоқ: алдымен «Клиенттер» бөлімінде қосыңыз, не бос қалдырыңыз.','Клиентов нет: добавьте в разделе «Клиенты» или оставьте пустым.')}</div><button class="btn" id="sv">${L('Сақтау','Сохранить')}</button>`,
+ b(){$('#sv').onclick=async()=>{const ti=$('#ti').value.trim();if(!ti){$('#ti').focus();return}const id=uid();await put('projects',{id,title:ti,address:$('#ad').value.trim(),clientId:$('#cl').value,date:Date.now()});stack.pop();go('project',{id})}}}},
+async project(c){const p=await get('projects',c.id);if(!p){stack.pop();return VIEWS.projects()}
+ const cl=p.clientId?await get('clients',p.clientId):null,rooms=(await all('rooms')).filter(r=>r.projectId===p.id),es=(await all('estimates')).filter(e=>e.projectId===p.id).sort((a,b)=>b.date-a.date),pm=(await pay(p.id)).sort((a,b)=>b.date-a.date),s=await status(p.id);
+ return{t:p.title,h:`<div class="grp gl"><div class="row"><span class="t">${L('Клиент','Клиент')}</span><b>${esc(cl?.name||'—')}</b></div>${p.address?`<div class="row"><span class="t">${L('Мекенжай','Адрес')}</span><b>${esc(p.address)}</b></div>`:''}${cl?.phone?`<div class="row"><span class="t">${L('Телефон','Телефон')}</span><a href="tel:${esc(cl.phone)}" style="color:var(--bl);text-decoration:none"><b>${esc(cl.phone)}</b></a></div>`:''}</div>
+ <h3>${L('Бөлмелер','Комнаты')}<button id="ar">+ ${L('Бөлме','Комната')}</button></h3>${rooms.length?`<div class="grp gl">${rooms.map(r=>`<div class="row go" data-go="room|${r.id}"><span class="t">${esc(r.name)}</span><b>${fmt(area(r.pts))} м²</b></div>`).join('')}</div>`:`<div class="note">${L('Бөлме әлі жоқ.','Комнат пока нет.')}</div>`}
+ <button class="btn" id="ne" ${rooms.length?'':'disabled'}>${L('Смета жасау','Составить смету')}</button>
+ <h3>${L('Сметалар','Сметы')}</h3>${es.length?`<div class="grp gl">${es.map(e=>`<div class="row go" data-go="estView|${e.id}"><span class="t">${dstr(e.date)}<small>${e.type==='pvc'?'ПВХ':L('Мата','Ткань')}</small></span><b>${money(e.total)}</b></div>`).join('')}</div>`:`<div class="note">${L('Смета жоқ.','Смет нет.')}</div>`}
+ <h3>${L('Төлемдер','Платежи')}<button id="ap">+ ${L('Төлем','Платёж')}</button></h3>${pm.length?`<div class="grp gl">${pm.map(x=>`<div class="row"><span class="t">${dstr(x.date)}<small>${esc(x.note||'')}</small></span><b>${money(x.amount)}</b></div>`).join('')}<div class="row"><span class="t">${L('Төленді / қалды','Оплачено / осталось')}</span><b>${money(s.paid)} / ${money(Math.max(0,s.tot-s.paid))}</b></div></div>`:`<div class="note">${L('Төлем жоқ.','Платежей нет.')}</div>`}
+ <button class="btn d" id="dl">${L('Объектіні жою','Удалить объект')}</button>`,
+ b(){$('#ar').onclick=()=>go('room',{pid:p.id});$('#ap').onclick=()=>go('payNew',{pid:p.id});$('#ne').onclick=()=>go('estNew',{pid:p.id});
+  $('#dl').onclick=async()=>{if(!confirm(L('Объектіні және оның бөлмелерін, сметаларын, төлемдерін жою керек пе?','Удалить объект с комнатами, сметами и платежами?')))return;
+   for(const r of rooms)await del('rooms',r.id);for(const e of es)await del('estimates',e.id);for(const x of pm)await del('payments',x.id);await del('projects',p.id);stack.pop();render()}}}},
+async payNew(c){return{t:L('Төлем','Платёж'),h:`<div class="grp gl">${inp(L('Сома, ₸','Сумма, ₸'),'am','','number')}${inp(L('Күні','Дата'),'dt',new Date().toISOString().slice(0,10),'date')}${inp(L('Ескертпе','Заметка'),'nt','')}</div><button class="btn" id="sv">${L('Сақтау','Сохранить')}</button>`,
+ b(){$('#sv').onclick=async()=>{const a=+$('#am').value;if(!(a>0)){$('#am').focus();return}await put('payments',{id:uid(),projectId:c.pid,amount:a,date:new Date($('#dt').value||Date.now()).getTime(),note:$('#nt').value.trim()});back()}}}},
+async clients(){const cs=(await all('clients')).sort((a,b)=>a.name.localeCompare(b.name));
+ return{t:L('Клиенттер','Клиенты'),a:plus('c'),h:cs.length?`<div class="grp gl">${cs.map(c=>`<div class="row go" data-go="client|${c.id}"><div class="av">${esc(c.name[0]||'?')}</div><div class="t">${esc(c.name)}<small>${esc(c.phone||'')}</small></div></div>`).join('')}</div>`:`<div class="empty">${L('Клиент жоқ.','Клиентов нет.')}</div><button class="btn" id="n">${L('Клиент қосу','Добавить клиента')}</button>`,
+ b(){bindPlus(()=>go('clientNew'));const n=$('#n');if(n)n.onclick=()=>go('clientNew')}}},
+async clientNew(){return{t:L('Жаңа клиент','Новый клиент'),h:`<div class="grp gl">${inp(L('Аты-жөні','Имя'),'nm','')}${inp(L('Телефон','Телефон'),'ph','','tel')}${inp(L('Мекенжай','Адрес'),'ad','')}${inp(L('Ескертпе','Заметка'),'nt','')}</div><button class="btn" id="sv">${L('Сақтау','Сохранить')}</button>`,
+ b(){$('#sv').onclick=async()=>{const n=$('#nm').value.trim();if(!n){$('#nm').focus();return}await put('clients',{id:uid(),name:n,phone:$('#ph').value.trim(),address:$('#ad').value.trim(),note:$('#nt').value.trim(),date:Date.now()});back()}}}},
+async client(c){const k=await get('clients',c.id);if(!k){stack.pop();return VIEWS.clients()}const ps=(await all('projects')).filter(p=>p.clientId===k.id);
+ return{t:k.name,h:`<div class="grp gl">${k.phone?`<div class="row"><span class="t">${L('Телефон','Телефон')}</span><a href="tel:${esc(k.phone)}" style="color:var(--bl);text-decoration:none"><b>${esc(k.phone)}</b></a></div>`:''}${k.address?`<div class="row"><span class="t">${L('Мекенжай','Адрес')}</span><b>${esc(k.address)}</b></div>`:''}${k.note?`<div class="row"><span class="t">${L('Ескертпе','Заметка')}</span><b>${esc(k.note)}</b></div>`:''}</div>
+ <h3>${L('Объектілер','Объекты')}</h3>${ps.length?`<div class="grp gl">${ps.map(p=>`<div class="row go" data-go="project|${p.id}"><span class="t">${esc(p.title)}</span></div>`).join('')}</div>`:`<div class="note">—</div>`}
+ <button class="btn d" id="dl">${L('Клиентті жою','Удалить клиента')}</button>`,
+ b(){$('#dl').onclick=async()=>{if(!confirm(L('Клиентті жою керек пе? Объектілері қалады.','Удалить клиента? Объекты останутся.')))return;for(const p of ps)await put('projects',{...p,clientId:''});await del('clients',k.id);stack.pop();render()}}}},
+async room(c){const ex=c.id?await get('rooms',c.id):null,pid=ex?ex.projectId:c.pid;return roomView(ex,pid)},
+async estNew(c){const rooms=(await all('rooms')).filter(r=>r.projectId===c.pid);
+ const E={type:'pvc',p:{...P.pvc},work:P.work,prof:P.prof,spotN:0,spot:P.spot,lustN:0,lust:P.lust};
+ const F=[['roll',L('Рулон ені, м','Ширина рулона, м')],['stretch',L('Созылу, %','Растяжение, %')],['res',L('Әр жаққа қор, см','Запас на сторону, см')],['mat',L('Материал, ₸/м²','Материал, ₸/м²')]];
+ const form=()=>`<div class="seg gl"><button data-ty="pvc" aria-pressed="${E.type==='pvc'}">ПВХ</button><button data-ty="fabric" aria-pressed="${E.type==='fabric'}">${L('Мата','Ткань')}</button></div>
+ <h3>${L('Материал параметрлері','Параметры материала')}</h3><div class="grp gl">${F.map(([k,l])=>inp(l,'p_'+k,E.p[k],'number'))}</div>
+ <h3>${L('Бағалар','Цены')}</h3><div class="grp gl">${inp(L('Монтаж, ₸/м²','Монтаж, ₸/м²'),'e_work',E.work,'number')}${inp(L('Профиль, ₸/м','Профиль, ₸/м'),'e_prof',E.prof,'number')}${inp(L('Спот, дана','Споты, шт'),'e_spotN',E.spotN,'number')}${inp(L('Спот бағасы, ₸','Цена спота, ₸'),'e_spot',E.spot,'number')}${inp(L('Люстра, дана','Люстры, шт'),'e_lustN',E.lustN,'number')}${inp(L('Люстра бағасы, ₸','Цена люстры, ₸'),'e_lust',E.lust,'number')}</div>
+ <h3>${L('Қорытынды','Итого')}</h3><div id="sum"></div><button class="btn" id="sv">${L('Сметаны сақтау','Сохранить смету')}</button>`;
+ return{t:L('Жаңа смета','Новая смета'),h:`<div id="ef"></div>`,b(){
+  const sum=()=>{const r=est(rooms,E);$('#sum').innerHTML=(r.warn?`<div class="warn">${L('Мата дәнекерленбейді: кей бөлмеге рулон ені жетпейді. Үлкенірек рулон таңдаңыз.','Ткань не сваривается: для части комнат не хватает ширины рулона. Выберите рулон шире.')}</div>`:'')+`<div class="grp gl">${r.lines.map(l=>`<div class="row"><span class="t">${esc(l[0])}</span><b>${money(l[1])}</b></div>`).join('')}<div class="row tot"><span class="t">${L('Жалпы','Всего')}</span><b>${money(r.total)}</b></div></div>`;return r};
+  const mount=()=>{$('#ef').innerHTML=form();sum();
+   document.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{E.type=b.dataset.ty;E.p={...P[E.type]};mount()});
+   $('#ef').oninput=e=>{const id=e.target.id,v=+e.target.value||0;if(id.startsWith('p_'))E.p[id.slice(2)]=v;else if(id.startsWith('e_'))E[id.slice(2)]=v;sum()};
+   $('#sv').onclick=async()=>{const r=est(rooms,E),id=uid();await put('estimates',{id,projectId:c.pid,date:Date.now(),type:E.type,p:E.p,lines:r.lines,rs:r.rs,A:r.A,total:r.total,warn:r.warn});stack.pop();go('estView',{id})}};mount()}}},
+async estView(c){const e=await get('estimates',c.id);if(!e){stack.pop();return VIEWS.projects()}const p=await get('projects',e.projectId),cl=p&&p.clientId?await get('clients',p.clientId):null;
+ return{t:L('Смета','Смета'),h:`<div class="po"><h2>TÖBE PRO · ${L('Смета','Смета')}</h2><p>${esc(p?.title||'')} ${cl?'· '+esc(cl.name):''}<br>${dstr(e.date)} · ${e.type==='pvc'?'ПВХ':L('Мата','Ткань')}</p></div>
+ <div class="grp gl">${e.lines.map(l=>`<div class="row"><span class="t">${esc(l[0])}</span><b>${money(l[1])}</b></div>`).join('')}<div class="row tot"><span class="t">${L('Жалпы','Всего')}</span><b>${money(e.total)}</b></div></div>
+ <div class="note noprint">${L('Бағалар сақталған кездегідей қалады, прайс өзгерсе де өзгермейді.','Цены остаются как при сохранении и не меняются при изменении прайса.')} ${dstr(e.date)}</div>
+ ${e.warn?`<div class="warn noprint">${L('Ескерту: мата үшін рулон ені жеткіліксіз болған.','Внимание: для ткани не хватало ширины рулона.')}</div>`:''}
+ <button class="btn noprint" id="pr">PDF / ${L('Басып шығару','Печать')}</button><button class="btn d noprint" id="dl">${L('Сметаны жою','Удалить смету')}</button>
+ <div class="note noprint">${L('PDF: ашылған терезеде «Бөлісу» немесе PDF сақтауды таңдаңыз.','PDF: в открывшемся окне выберите «Поделиться» или сохранение в PDF.')}</div>`,
+ b(){$('#pr').onclick=()=>print();$('#dl').onclick=async()=>{if(confirm(L('Сметаны жою керек пе?','Удалить смету?'))){await del('estimates',e.id);back()}}}}},
+async settings(){const F=['roll','stretch','res','mat'],N={roll:L('Рулон ені, м','Ширина рулона, м'),stretch:L('Созылу, %','Растяжение, %'),res:L('Әр жаққа қор, см','Запас на сторону, см'),mat:L('Материал, ₸/м²','Материал, ₸/м²')};
+ return{t:L('Баптау','Настройки'),h:`<div class="seg gl" id="th">${['auto','light','dark'].map(k=>`<button data-t="${k}" aria-pressed="${P.theme===k}">${{auto:L('Авто','Авто'),light:L('Жарық','Светлая'),dark:L('Қараңғы','Тёмная')}[k]}</button>`).join('')}</div>
+ <div class="warn">${L('Мұндағы сандар тек мысал. Созылу мен қорды материал өндірушісіне қарай өзіңіз өзгертіңіз.','Эти числа только пример. Растяжение и запас задайте сами по производителю материала.')}</div>
+ ${['pvc','fabric'].map(t=>`<h3>${t==='pvc'?'ПВХ':L('Мата','Ткань')}</h3><div class="grp gl">${F.map(k=>inp(N[k],t+'_'+k,P[t][k],'number'))}</div>`).join('')}
+ <h3>${L('Бағалар','Цены')}</h3><div class="grp gl">${inp(L('Монтаж, ₸/м²','Монтаж, ₸/м²'),'s_work',P.work,'number')}${inp(L('Профиль, ₸/м','Профиль, ₸/м'),'s_prof',P.prof,'number')}${inp(L('Спот, ₸','Спот, ₸'),'s_spot',P.spot,'number')}${inp(L('Люстра, ₸','Люстра, ₸'),'s_lust',P.lust,'number')}</div>
+ <h3>${L('Резервтік көшірме','Резервная копия')}</h3><div class="note" style="margin-top:0">${L('Деректер тек осы телефонда сақталады. Көшірмені жиі жасаңыз.','Данные хранятся только на этом телефоне. Делайте копию чаще.')}</div>
+ <button class="btn" id="ex">${L('Көшірме жасау','Сделать копию')}</button><button class="btn d" id="im">${L('Көшірмеден қалпына келтіру','Восстановить из копии')}</button><input type="file" id="fl" accept=".json,application/json" hidden><div class="note" id="ms"></div>`,
+ b(){$('#th').onclick=e=>{const b=e.target.closest('button');if(b){P.theme=b.dataset.t;savePrefs();render()}};
+  document.querySelector('main').oninput=e=>{const id=e.target.id,v=+e.target.value||0,m=id.match(/^(pvc|fabric)_(.+)$/);if(m)P[m[1]][m[2]]=v;else if(id.startsWith('s_'))P[id.slice(2)]=v;else return;savePrefs()};
+  $('#ex').onclick=async()=>{const d={app:'TOBE-PRO',v:1,at:new Date().toISOString(),stores:{}};for(const s of STORES)d.stores[s]=await all(s);const n=`tobe-pro-${d.at.slice(0,10)}.json`,f=new File([JSON.stringify(d)],n,{type:'application/json'});
+   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:n});return}}catch(x){if(x&&x.name==='AbortError')return}
+   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+  $('#im').onclick=()=>$('#fl').click();
+  $('#fl').onchange=async e=>{const f=e.target.files[0];if(!f||!confirm(L('Қазіргі деректер ауыстырылады. Жалғастыру керек пе?','Текущие данные будут заменены. Продолжить?')))return;
+   try{const d=JSON.parse(await f.text());if(d.app!=='TOBE-PRO')throw 0;for(const s of STORES){for(const r of await all(s))await del(s,r.id);for(const r of d.stores[s]||[])await put(s,r)}const pr=await get('settings','prefs');if(pr){const{id,...q}=pr;P={...P,...q}}$('#ms').textContent=L('Қалпына келтірілді.','Восстановлено.');}catch{$('#ms').textContent=L('Файл дұрыс емес.','Неверный файл.')}}}}}
+};
+// ---- room editor
+function roomView(ex,pid){const R={name:ex?.name||'',pts:ex?ex.pts.map(q=>({...q})):[],closed:!!ex,step:ex?.step||0.5};
+ let cv,cx,W=0,H=300,PX=25;const off={x:25,y:25},css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim(),ready=()=>R.closed&&R.pts.length>=3;
+ return{t:ex?ex.name:L('Жаңа бөлме','Новая комната'),h:`${`<div class="grp gl">${inp(L('Бөлме атауы','Название'),'nm',R.name)}</div>`}
+ <h3>${L('Төртбұрышты бөлме','Прямоугольная комната')}</h3><div class="grp gl">${inp(L('Ұзындығы, м','Длина, м'),'rl','4.2','number')}${inp(L('Ені, м','Ширина, м'),'rw','3.1','number')}</div><button class="btn" id="mk">${L('Контур жасау','Создать контур')}</button>
+ <h3>${L('Немесе қолмен сызыңыз','Или рисуйте вручную')}</h3><div class="seg gl" id="sg">${[.1,.25,.5].map(s=>`<button data-s="${s}" aria-pressed="${R.step===s}">${s*100} ${L('см','см')}</button>`).join('')}</div><div class="note" style="margin:0 4px 8px">${L('Тордың бір торының өлшемі. Бұрыштарды басыңыз.','Размер клетки сетки. Нажимайте на углы.')}</div>
+ <canvas class="gl" id="cv"></canvas><div class="tools"><button class="gl" id="un">${L('Артқа','Назад')}</button><button class="gl" id="cl">${L('Жабу','Замкнуть')}</button><button class="gl" id="cr">${L('Тазалау','Очистить')}</button></div><div id="geo"></div>`,
+ b(){cv=$('#cv');cx=cv.getContext('2d');
+  const size=()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
+  const info=()=>{const g=$('#geo');if(!ready()){g.innerHTML=R.pts.length?`<div class="note">${L('Контурды «Жабу» арқылы аяқтаңыз (кемінде 3 нүкте).','Замкните контур кнопкой «Замкнуть» (минимум 3 точки).')}</div>`:'';return}
+   const bb=bbox(R.pts);g.innerHTML=`<h3>${L('Нәтиже','Результат')}</h3><div class="grp gl"><div class="row"><span class="t">${L('Ауданы','Площадь')}</span><b>${fmt(area(R.pts))} м²</b></div><div class="row"><span class="t">${L('Периметр','Периметр')}</span><b>${fmt(peri(R.pts))} м</b></div><div class="row"><span class="t">${L('Габарит','Габарит')}</span><b>${fmt(bb.w)} × ${fmt(bb.h)} м</b></div></div><button class="btn" id="sv">${L('Бөлмені сақтау','Сохранить комнату')}</button>`;
+   $('#sv').onclick=async()=>{R.name=$('#nm').value.trim()||L('Бөлме','Комната');await put('rooms',{id:ex?.id||uid(),projectId:pid,name:R.name,pts:R.pts,step:R.step,date:Date.now()});back()}};
+  const draw=()=>{size();cx.clearRect(0,0,W,H);cx.strokeStyle=css('--sep');cx.lineWidth=1;
+   for(let x=0;x<=W;x+=PX){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke()}for(let y=0;y<=H;y+=PX){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+   const bl=css('--bl'),Q=R.pts.map(q=>({x:q.x/R.step*PX+off.x,y:q.y/R.step*PX+off.y}));
+   if(!Q.length){cx.fillStyle=css('--mu');cx.font='15px -apple-system,system-ui';cx.fillText(L('Бұрышты басыңыз','Нажмите на угол'),16,28);info();return}
+   cx.strokeStyle=bl;cx.lineWidth=3;cx.lineJoin='round';cx.beginPath();Q.forEach((q,i)=>i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y));if(R.closed){cx.closePath();cx.fillStyle=bl+'30';cx.fill()}cx.stroke();
+   cx.font='600 12px -apple-system,system-ui';cx.fillStyle=css('--ink');cx.textAlign='center';const n=Q.length,lim=R.closed?n:n-1;
+   for(let i=0;i<lim;i++){const a=Q[i],b=Q[(i+1)%n],A=R.pts[i],B=R.pts[(i+1)%n];cx.fillText(fmt(Math.hypot(A.x-B.x,A.y-B.y))+' м',(a.x+b.x)/2,(a.y+b.y)/2-7)}
+   Q.forEach((q,i)=>{cx.fillStyle=i?bl:css('--or');cx.beginPath();cx.arc(q.x,q.y,i?5:7,0,7);cx.fill()});info()};
+  cv.addEventListener('pointerdown',e=>{if(R.closed)return;const r=cv.getBoundingClientRect(),q={x:Math.round((e.clientX-r.left-off.x)/PX)*R.step,y:Math.round((e.clientY-r.top-off.y)/PX)*R.step},l=R.pts[R.pts.length-1];
+   if(l&&l.x===q.x&&l.y===q.y)return;if(R.pts.length>2&&q.x===R.pts[0].x&&q.y===R.pts[0].y)R.closed=true;else R.pts.push(q);draw()});
+  $('#sg').onclick=e=>{const b=e.target.closest('button');if(!b)return;R.step=+b.dataset.s;R.pts=[];R.closed=false;document.querySelectorAll('#sg button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};
+  $('#un').onclick=()=>{R.closed=false;R.pts.pop();draw()};$('#cl').onclick=()=>{if(R.pts.length>=3)R.closed=true;draw()};$('#cr').onclick=()=>{R.pts=[];R.closed=false;draw()};
+  $('#mk').onclick=()=>{const l=+$('#rl').value,w=+$('#rw').value;if(!(l>0&&w>0))return;size();R.pts=[{x:0,y:0},{x:l,y:0},{x:l,y:w},{x:0,y:w}];R.closed=true;R.step=Math.max(l/Math.floor((W-50)/PX),w/Math.floor((H-50)/PX));document.querySelectorAll('#sg button').forEach(x=>x.setAttribute('aria-pressed','false'));draw()};
+  draw()}}}
+// ---- start
+(async()=>{try{const pr=await get('settings','prefs');if(pr){const{id,...q}=pr;P={...P,...q,pvc:{...P.pvc,...q.pvc},fabric:{...P.fabric,...q.fabric}}}}catch{}
+ try{navigator.storage?.persist?.()}catch{}
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ render()})();
+</script></body></html>
