@@ -47,6 +47,7 @@ h3 button{border:0;background:none;color:var(--bl);font:600 15px -apple-system,s
 .stat{border-radius:22px;padding:16px}.stat small{color:var(--mu);font-size:14px}.stat div{font-size:24px;font-weight:700;margin-top:4px}
 .btn{display:block;width:100%;border:0;border-radius:18px;color:#fff;font-weight:600;font-size:17px;font-family:inherit;min-height:54px;margin-top:14px;background:linear-gradient(180deg,#3b9bff,#0a6ee6);box-shadow:0 8px 20px rgba(10,110,230,.35),inset 0 1px 0 rgba(255,255,255,.5)}
 .btn:active{transform:scale(.98)}.btn[disabled]{opacity:.4}
+.btn.s{background:var(--gl);color:var(--bl);box-shadow:var(--hi);border:1px solid var(--gb)}
 .btn.d{background:var(--gl);color:var(--rd);box-shadow:var(--hi);border:1px solid var(--gb)}
 .seg{display:flex;border-radius:16px;padding:4px;margin-bottom:6px}
 .seg button{flex:1;border:0;background:none;font:500 15px -apple-system,system-ui;color:var(--ink);min-height:40px;border-radius:12px}
@@ -69,9 +70,10 @@ nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;st
 <nav class="gl" id="nav"></nav>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dIso=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('ru-RU'),money=n=>Math.round(n).toLocaleString('ru-RU')+' ₸',dstr=d=>new Date(d).toLocaleDateString('ru-RU'),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // Бастапқы сандар тек МЫСАЛ: Баптау бөлімінде өз материалыңызға қарай өзгертіңіз
-let P={lang:'kk',theme:'auto',pvc:{roll:3.2,stretch:7,res:5,mat:1500},fabric:{roll:5,stretch:2,res:5,mat:4500},work:2000,prof:700,spot:2500,lust:5000};
+let P={lang:'kk',theme:'auto',pvc:{roll:3.2,stretch:7,res:5,mat:1500},fabric:{roll:5,stretch:2,res:5,mat:4500},work:2000,prof:700,spot:2500,lust:5000,ex:{ins:0,mag:0,svl:0,pk14:0,pk50:0,flt:0},spotArea:2,wasteWarn:20,company:'Мағжан · Натяжной потолок',phone:'',lastBackup:0};
 const L=(k,r)=>P.lang==='ru'?r:k;
 // ---- DB
 const STORES=['clients','projects','rooms','measurements','roomPoints','materials','priceList','calculations','estimates','payments','photos','settings'];
@@ -86,12 +88,70 @@ const bbox=p=>{const xs=p.map(q=>q.x),ys=p.map(q=>q.y);return{w:Math.max(...xs)-
 function calcRoom(pts,type,p){const A=area(pts),b=bbox(pts),lg=Math.max(b.w,b.h),sh=Math.min(b.w,b.h),k=1-p.stretch/100,r=p.res/100,roll=p.roll||1;
  const cl=lg*k+2*r,cs=sh*k+2*r,strips=Math.ceil(cs/roll-1e-9),mat=strips*roll*cl,o={A,cl,cs,strips,mat,waste:mat-A,seams:0,seamLen:0,warn:false};
  if(type==='pvc'){o.seams=strips-1;o.seamLen=o.seams*cl}else if(strips>1)o.warn=true;return o}
+const EX=[['ins','Вставка','Вставка'],['mag','Магнит','Магнит'],['svl','Св/линия','Св/линия'],['pk14','ПК-14','ПК-14'],['pk50','ПК-50','ПК-50'],['flt','Парящий','Парящий']];
+function advice(rooms,E,r){const out=[],u=' '+L('м','м'),per=rooms.reduce((a,x)=>a+peri(x.pts),0),sa=P.spotArea>0?P.spotArea:0,sug=sa?Math.ceil(r.A/sa-1e-9):0;
+ out.push({k:'t',t:L('Периметр: ','Периметр: ')+fmt(per)+u+'. '+L('Профиль осы метражбен есептеледі.','Профиль считается по этому метражу.')});
+ if(sug)out.push({k:'t',t:L('Спот саны (1 спот / '+fmt(sa)+' м²): ','Споты (1 спот / '+fmt(sa)+' м²): ')+sug+' '+L('дана','шт'),btn:sug});
+ (E.matOn?r.rs:[]).forEach((x,i)=>{
+  if(E.type==='fabric'&&x.warn)out.push({k:'w',t:x.n+': '+L('рулон ені жетпейді, қажет ені кемінде ','не хватает ширины рулона, нужно не менее ')+fmt(x.cs)+u});
+  if(E.type==='pvc'&&x.seams>0)out.push({k:'w',t:x.n+': '+x.seams+' '+L('жік, ұзындығы ','шв., длина ')+fmt(x.seamLen)+u+'. '+L('Жіксіз болу үшін рулон ені кемінде ','Для бесшовного нужен рулон от ')+fmt(x.cs)+u});
+  const pct=x.mat?x.waste/x.mat*100:0;
+  if(P.wasteWarn>0&&pct>P.wasteWarn)out.push({k:'w',t:x.n+': '+L('қалдық ','отход ')+fmt(pct)+'% ('+fmt(x.waste)+' м²)'});
+  const b=bbox(rooms[i].pts),ba=b.w*b.h;
+  if(ba>x.A*1.1)out.push({k:'w',t:x.n+': '+L('контур күрделі, габарит нақты ауданнан ','сложный контур, габарит больше площади на ')+fmt((ba/x.A-1)*100)+'% '+L('артық, материал асыра есептелуі мүмкін','— материал может быть с запасом')});
+ });
+ const miss=[];if(E.matOn&&!E.p.mat)miss.push(L('материал','материал'));if(!E.work)miss.push(L('монтаж','монтаж'));if(!E.prof)miss.push(L('профиль','профиль'));
+ if(E.spotN>0&&!E.spot)miss.push(L('спот','споты'));if(E.lustN>0&&!E.lust)miss.push(L('люстра','люстра'));
+ EX.forEach(([k,a,b])=>{if(E.q[k]>0&&!E.x[k])miss.push(L(a,b))});
+ if(miss.length)out.push({k:'w',t:L('Бағасы енгізілмеген: ','Не указана цена: ')+miss.join(', ')});
+ return out}
 function est(rooms,E){let lines=[],rs=[],A=0,per=0,warn=false;
- rooms.forEach(r=>{const c=calcRoom(r.pts,E.type,E.p);rs.push({n:r.name,...c});A+=c.A;per+=peri(r.pts);warn=warn||c.warn;lines.push([r.name+' · '+fmt(c.mat)+' м²',c.mat*E.p.mat])});
- lines.push([L('Монтаж','Монтаж')+' · '+fmt(A)+' м²',A*E.work]);lines.push([L('Профиль','Профиль')+' · '+fmt(per)+' м',per*E.prof]);
- if(E.spotN>0)lines.push([L('Спот','Споты')+' · '+E.spotN+' '+L('дана','шт'),E.spotN*E.spot]);
- if(E.lustN>0)lines.push([L('Люстра','Люстра')+' · '+E.lustN+' '+L('дана','шт'),E.lustN*E.lust]);
- return{lines,rs,A,warn,total:lines.reduce((a,l)=>a+l[1],0)}}
+ rooms.forEach(r=>{const c=calcRoom(r.pts,E.type,E.p);rs.push({n:r.name,...c});A+=c.A;per+=peri(r.pts);if(E.matOn){warn=warn||c.warn;lines.push([r.name+' ('+L('материал','материал')+')',c.mat*E.p.mat,fmt(c.mat)+' м² × '+money(E.p.mat)])}});
+ lines.push([L('Монтаж','Монтаж'),A*E.work,fmt(A)+' м² × '+money(E.work)]);lines.push([L('Профиль','Профиль'),per*E.prof,fmt(per)+' м × '+money(E.prof)]);
+ if(E.spotN>0)lines.push([L('Спот','Споты'),E.spotN*E.spot,E.spotN+' '+L('дана','шт')+' × '+money(E.spot)]);
+ if(E.lustN>0)lines.push([L('Люстра','Люстра'),E.lustN*E.lust,E.lustN+' '+L('дана','шт')+' × '+money(E.lust)]);
+ EX.forEach(([k,a,b])=>{const q=E.q[k]||0;if(q>0)lines.push([L(a,b),q*(E.x[k]||0),fmt(q)+' м × '+money(E.x[k]||0)])});
+ const sum=lines.reduce((a,l)=>a+l[1],0),disc=Math.min(100,Math.max(0,E.disc||0)),discAmt=sum*disc/100,total=sum-discAmt,adv=Math.max(0,E.adv||0);
+ return{lines,rs,A,warn,sum,disc,discAmt,total,adv,rest:total-adv}}
+const sumRows=r=>(r.disc>0?`<div class="row"><span class="t">${L('Жеңілдік','Скидка')} ${fmt(r.disc)}%</span><b>−${money(r.discAmt)}</b></div>`:'')+`<div class="row tot"><span class="t">${L('Жалпы','Всего')}</span><b>${money(r.total)}</b></div>`+(r.adv>0?`<div class="row"><span class="t">${L('Аванс','Аванс')}</span><b>${money(r.adv)}</b></div><div class="row"><span class="t">${L('Қалды','Остаток')}</span><b>${money(r.rest)}</b></div>`:'');
+// ---- backup
+async function doBackup(){const d={app:'TOBE-PRO',v:1,at:new Date().toISOString(),stores:{}};for(const s of STORES)d.stores[s]=await all(s);const n=`tobe-pro-${d.at.slice(0,10)}.json`,f=new File([JSON.stringify(d)],n,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:n});P.lastBackup=Date.now();await savePrefs();return true}}catch(x){if(x&&x.name==='AbortError')return false}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);P.lastBackup=Date.now();await savePrefs();return true}
+// ---- walls geometry (90° бұрыштар)
+const DX=[1,0,-1,0],DY=[0,1,0,-1];
+function wallsPts(ws){let x=0,y=0,d=0;const pts=[{x,y}];ws.forEach(w=>{x+=DX[d]*w.len;y+=DY[d]*w.len;pts.push({x,y});d=(d+(w.turn==='L'?3:1))%4});return{pts:pts.slice(0,-1),end:{x,y},err:Math.hypot(x,y),d}}
+// ---- PDF (canvas -> JPEG -> PDF: қазақ әріптері мен логотипті қолдайды, интернетсіз)
+async function pdfPages(e,p,cl){const W=1240,H=1754,M=80,F='-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif',gold='#b8892b';
+ const logo=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='icon-512.png'});
+ const pages=[];let cx,y;const fit=(t,w)=>{t=String(t);while(cx.measureText(t).width>w&&t.length>1)t=t.slice(0,-2)+'…';return t};
+ const np=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.textBaseline='top';pages.push(c);
+  const tx=M+(logo?150:0);if(logo)cx.drawImage(logo,M,M,120,120);cx.fillStyle='#111';cx.font='700 44px '+F;cx.fillText(fit(P.company||'',W-tx-M),tx,M+8);
+  cx.fillStyle='#666';cx.font='30px '+F;if(P.phone)cx.fillText(P.phone,tx,M+68);cx.fillStyle=gold;cx.fillRect(M,M+142,W-2*M,5);y=M+185};
+ np();cx.fillStyle='#111';cx.font='700 56px '+F;cx.fillText('СМЕТА',M,y);cx.font='30px '+F;cx.fillStyle='#666';cx.textAlign='right';cx.fillText(dstr(e.date),W-M,y+14);cx.textAlign='left';y+=90;
+ [[L('Клиент','Клиент'),cl?cl.name:'—'],cl&&cl.phone?[L('Телефон','Телефон'),cl.phone]:null,[L('Объект','Объект'),p?p.title:'—'],(p&&p.address)||(cl&&cl.address)?[L('Мекенжай','Адрес'),(p&&p.address)||cl.address]:null].filter(Boolean).forEach(([k,v])=>{cx.fillStyle='#888';cx.font='30px '+F;cx.fillText(k,M,y);cx.fillStyle='#111';cx.font='600 32px '+F;cx.fillText(fit(v,W-2*M-260),M+260,y);y+=50});
+ y+=30;cx.fillStyle='#888';cx.font='600 26px '+F;cx.fillText('№',M,y);cx.fillText(L('Атауы','Наименование'),M+70,y);cx.textAlign='right';cx.fillText(L('Сома','Сумма'),W-M,y);cx.textAlign='left';y+=44;cx.fillStyle='#ddd';cx.fillRect(M,y,W-2*M,2);y+=18;
+ e.lines.forEach((l,i)=>{const h=l[2]?96:66;if(y+h>H-M-60)np();cx.fillStyle='#111';cx.font='32px '+F;cx.fillText((i+1)+'.',M,y);cx.fillText(fit(l[0],W-2*M-330),M+70,y);cx.textAlign='right';cx.font='600 32px '+F;cx.fillText(money(l[1]),W-M,y);cx.textAlign='left';
+  if(l[2]){cx.fillStyle='#777';cx.font='26px '+F;cx.fillText(fit(l[2],W-2*M-330),M+70,y+42)}y+=h;cx.fillStyle='#eee';cx.fillRect(M,y-14,W-2*M,2)});
+ if(y+380>H-M)np();y+=10;const row=(k,v,big,col)=>{cx.fillStyle=col||'#111';cx.font=(big?'700 52px ':'32px ')+F;cx.fillText(k,M+70,y);cx.textAlign='right';cx.fillText(v,W-M,y);cx.textAlign='left';y+=big?84:56};
+ if(e.disc>0){row(L('Жеңілдікке дейін','Сумма до скидки'),money(e.sum),0,'#777');row(L('Жеңілдік','Скидка')+' '+fmt(e.disc)+'%','−'+money(e.discAmt),0,'#777')}
+ row(L('Жалпы','Итого'),money(e.total),1);if(e.adv>0){row(L('Аванс','Аванс'),money(e.adv),0);row(L('Қалды','Остаток'),money(e.rest),0)}
+ return pages}
+async function buildPDF(cvs){const jp=await Promise.all(cvs.map(c=>new Promise(r=>c.toBlob(r,'image/jpeg',.92)).then(b=>b.arrayBuffer())));
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=x=>{const u=typeof x==='string'?enc.encode(x):new Uint8Array(x);parts.push(u);len+=u.length};
+ const obj=(n,b)=>{offs[n]=len;push(n+' 0 obj\n'+b+'\nendobj\n')};push('%PDF-1.4\n');const n=cvs.length,pw=595.28,ph=841.89;
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids ['+cvs.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] /Count '+n+' >>');
+ cvs.forEach((c,i)=>{const pg=3+3*i,ct=4+3*i,im=5+3*i,cs='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q';
+  obj(pg,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+ct+' 0 R >>');
+  obj(ct,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+  offs[im]=len;push(im+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+c.width+' /Height '+c.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jp[i].byteLength+' >>\nstream\n');push(jp[i]);push('\nendstream\nendobj\n')});
+ const tot=3*n+3,xr=len;let x='xref\n0 '+tot+'\n0000000000 65535 f \n';for(let k=1;k<tot;k++)x+=String(offs[k]).padStart(10,'0')+' 00000 n \n';
+ push(x+'trailer\n<< /Size '+tot+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
+async function makePDF(e,p,cl){const m=$('#pm');m.textContent=L('PDF жасалуда…','Создаю PDF…');
+ try{const blob=await buildPDF(await pdfPages(e,p,cl)),name='smeta-'+dIso(e.date)+'.pdf',f=new File([blob],name,{type:'application/pdf'}),dl=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),8000)};
+  m.innerHTML=`<button class="btn" id="ps">${L('PDF бөлісу','Поделиться PDF')}</button><button class="btn s" id="pd">${L('PDF жүктеу / ашу','Скачать / открыть PDF')}</button>`;
+  const share=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:name});else dl()}catch(x){if(!x||x.name!=='AbortError')dl()}};
+  $('#ps').onclick=share;$('#pd').onclick=dl;share()}catch(x){m.textContent=L('PDF жасалмады.','Не удалось создать PDF.')}}
 // ---- shell
 const ic=['<path d="M3 11l9-8 9 8M5 10v10h14V10"/>','<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'];
 let tab=0,stack=[];
@@ -118,101 +178,130 @@ async function status(pid){const e=await lastEst(pid),paid=(await pay(pid)).redu
 const VIEWS={
 async projects(){const ps=(await all('projects')).sort((a,b)=>b.date-a.date),cs=await all('clients'),cn=id=>cs.find(c=>c.id===id)?.name||'';
  const st=await Promise.all(ps.map(p=>status(p.id)));const un=st.reduce((a,s)=>a+Math.max(0,s.tot-s.paid),0);
- return{t:'TÖBE PRO',a:plus('p'),h:`<div class="stats"><div class="stat gl"><small>${L('Объектілер','Объекты')}</small><div>${ps.length}</div></div><div class="stat gl"><small>${L('Төленбеген','Не оплачено')}</small><div>${money(un)}</div></div></div>`+
+ const days=(Date.now()-(P.lastBackup||0))/864e5,bkh=(ps.length||cs.length)&&days>=7?`<div class="warn" style="margin-top:12px">${P.lastBackup?L('Соңғы көшірме '+Math.floor(days)+' күн бұрын жасалды.','Последняя копия: '+Math.floor(days)+' дн. назад.'):L('Көшірме әлі жасалған жоқ.','Копия ещё не делалась.')} ${L('Деректер тек осы телефонда сақталған.','Данные хранятся только на этом телефоне.')}<br><button class="pill bl" id="bk" style="border:0;min-height:40px;margin-top:8px">${L('Көшірме жасау','Сделать копию')}</button></div>`:'';
+ return{t:'TÖBE PRO',a:plus('p'),h:`<div class="stats"><div class="stat gl"><small>${L('Объектілер','Объекты')}</small><div>${ps.length}</div></div><div class="stat gl"><small>${L('Төленбеген','Не оплачено')}</small><div>${money(un)}</div></div></div>`+bkh+
  (ps.length?`<h3>${L('Объектілер','Объекты')}</h3><div class="grp gl">${ps.map((p,i)=>`<div class="row go" data-go="project|${p.id}"><div class="av">${esc(p.title[0]||'?')}</div><div class="t">${esc(p.title)}<small>${esc(cn(p.clientId))}</small></div><div style="text-align:right"><b>${st[i].tot?money(st[i].tot):''}</b><br><span class="pill ${st[i].pill[0]}">${st[i].pill[1]}</span></div></div>`).join('')}</div>`:`<div class="empty">${L('Объект жоқ. Бірінші объектіні қосыңыз.','Объектов нет. Добавьте первый объект.')}</div><button class="btn" id="n">${L('Объект қосу','Добавить объект')}</button>`),
- b(){bindPlus(()=>go('projNew'));const n=$('#n');if(n)n.onclick=()=>go('projNew')}}},
-async projNew(){const cs=await all('clients');
- return{t:L('Жаңа объект','Новый объект'),h:`<div class="grp gl">${inp(L('Атауы','Название'),'ti','')}${inp(L('Мекенжай','Адрес'),'ad','')}<div class="row"><span class="t">${L('Клиент','Клиент')}</span><select id="cl"><option value="">—</option>${cs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div></div><div class="note">${cs.length?'':L('Клиент жоқ: алдымен «Клиенттер» бөлімінде қосыңыз, не бос қалдырыңыз.','Клиентов нет: добавьте в разделе «Клиенты» или оставьте пустым.')}</div><button class="btn" id="sv">${L('Сақтау','Сохранить')}</button>`,
- b(){$('#sv').onclick=async()=>{const ti=$('#ti').value.trim();if(!ti){$('#ti').focus();return}const id=uid();await put('projects',{id,title:ti,address:$('#ad').value.trim(),clientId:$('#cl').value,date:Date.now()});stack.pop();go('project',{id})}}}},
+ b(){bindPlus(()=>go('projNew'));const n=$('#n');if(n)n.onclick=()=>go('projNew');const bk=$('#bk');if(bk)bk.onclick=async()=>{if(await doBackup())render()}}}},
+async projNew(c){const cs=await all('clients'),ex=c.id?await get('projects',c.id):null;
+ return{t:ex?L('Объектіні түзету','Правка объекта'):L('Жаңа объект','Новый объект'),h:`<div class="grp gl">${inp(L('Атауы','Название'),'ti',ex?.title||'')}${inp(L('Мекенжай','Адрес'),'ad',ex?.address||'')}<div class="row"><span class="t">${L('Клиент','Клиент')}</span><select id="cl"><option value="">—</option>${cs.map(k=>`<option value="${k.id}" ${ex&&ex.clientId===k.id?'selected':''}>${esc(k.name)}</option>`).join('')}</select></div></div><div class="note">${cs.length?'':L('Клиент жоқ: алдымен «Клиенттер» бөлімінде қосыңыз, не бос қалдырыңыз.','Клиентов нет: добавьте в разделе «Клиенты» или оставьте пустым.')}</div><button class="btn" id="sv">${L('Сақтау','Сохранить')}</button>`,
+ b(){$('#sv').onclick=async()=>{const ti=$('#ti').value.trim();if(!ti){$('#ti').focus();return}const id=ex?ex.id:uid();await put('projects',{...(ex||{}),id,title:ti,address:$('#ad').value.trim(),clientId:$('#cl').value,date:ex?ex.date:Date.now()});if(ex)back();else{stack.pop();go('project',{id})}}}}},
 async project(c){const p=await get('projects',c.id);if(!p){stack.pop();return VIEWS.projects()}
  const cl=p.clientId?await get('clients',p.clientId):null,rooms=(await all('rooms')).filter(r=>r.projectId===p.id),es=(await all('estimates')).filter(e=>e.projectId===p.id).sort((a,b)=>b.date-a.date),pm=(await pay(p.id)).sort((a,b)=>b.date-a.date),s=await status(p.id);
  return{t:p.title,h:`<div class="grp gl"><div class="row"><span class="t">${L('Клиент','Клиент')}</span><b>${esc(cl?.name||'—')}</b></div>${p.address?`<div class="row"><span class="t">${L('Мекенжай','Адрес')}</span><b>${esc(p.address)}</b></div>`:''}${cl?.phone?`<div class="row"><span class="t">${L('Телефон','Телефон')}</span><a href="tel:${esc(cl.phone)}" style="color:var(--bl);text-decoration:none"><b>${esc(cl.phone)}</b></a></div>`:''}</div>
  <h3>${L('Бөлмелер','Комнаты')}<button id="ar">+ ${L('Бөлме','Комната')}</button></h3>${rooms.length?`<div class="grp gl">${rooms.map(r=>`<div class="row go" data-go="room|${r.id}"><span class="t">${esc(r.name)}</span><b>${fmt(area(r.pts))} м²</b></div>`).join('')}</div>`:`<div class="note">${L('Бөлме әлі жоқ.','Комнат пока нет.')}</div>`}
  <button class="btn" id="ne" ${rooms.length?'':'disabled'}>${L('Смета жасау','Составить смету')}</button>
- <h3>${L('Сметалар','Сметы')}</h3>${es.length?`<div class="grp gl">${es.map(e=>`<div class="row go" data-go="estView|${e.id}"><span class="t">${dstr(e.date)}<small>${e.type==='pvc'?'ПВХ':L('Мата','Ткань')}</small></span><b>${money(e.total)}</b></div>`).join('')}</div>`:`<div class="note">${L('Смета жоқ.','Смет нет.')}</div>`}
- <h3>${L('Төлемдер','Платежи')}<button id="ap">+ ${L('Төлем','Платёж')}</button></h3>${pm.length?`<div class="grp gl">${pm.map(x=>`<div class="row"><span class="t">${dstr(x.date)}<small>${esc(x.note||'')}</small></span><b>${money(x.amount)}</b></div>`).join('')}<div class="row"><span class="t">${L('Төленді / қалды','Оплачено / осталось')}</span><b>${money(s.paid)} / ${money(Math.max(0,s.tot-s.paid))}</b></div></div>`:`<div class="note">${L('Төлем жоқ.','Платежей нет.')}</div>`}
- <button class="btn d" id="dl">${L('Объектіні жою','Удалить объект')}</button>`,
- b(){$('#ar').onclick=()=>go('room',{pid:p.id});$('#ap').onclick=()=>go('payNew',{pid:p.id});$('#ne').onclick=()=>go('estNew',{pid:p.id});
+ <h3>${L('Сметалар','Сметы')}</h3>${es.length?`<div class="grp gl">${es.map(e=>`<div class="row go" data-go="estView|${e.id}"><span class="t">${dstr(e.date)}<small>${e.matOn!==false?(e.type==='pvc'?'ПВХ':L('Мата','Ткань')):fmt(e.A)+' м²'}</small></span><b>${money(e.total)}</b></div>`).join('')}</div>`:`<div class="note">${L('Смета жоқ.','Смет нет.')}</div>`}
+ <h3>${L('Төлемдер','Платежи')}<button id="ap">+ ${L('Төлем','Платёж')}</button></h3>${pm.length?`<div class="grp gl">${pm.map(x=>`<div class="row go" data-go="payNew|${x.id}"><span class="t">${dstr(x.date)}<small>${esc(x.note||'')}</small></span><b>${money(x.amount)}</b></div>`).join('')}<div class="row"><span class="t">${L('Төленді / қалды','Оплачено / осталось')}</span><b>${money(s.paid)} / ${money(Math.max(0,s.tot-s.paid))}</b></div></div>`:`<div class="note">${L('Төлем жоқ.','Платежей нет.')}</div>`}
+ <button class="btn s" id="ep">${L('Объектіні түзету','Править объект')}</button><button class="btn d" id="dl">${L('Объектіні жою','Удалить объект')}</button>`,
+ b(){$('#ep').onclick=()=>go('projNew',{id:p.id});$('#ar').onclick=()=>go('room',{pid:p.id});$('#ap').onclick=()=>go('payNew',{pid:p.id});$('#ne').onclick=()=>go('estNew',{pid:p.id});
   $('#dl').onclick=async()=>{if(!confirm(L('Объектіні және оның бөлмелерін, сметаларын, төлемдерін жою керек пе?','Удалить объект с комнатами, сметами и платежами?')))return;
    for(const r of rooms)await del('rooms',r.id);for(const e of es)await del('estimates',e.id);for(const x of pm)await del('payments',x.id);await del('projects',p.id);stack.pop();render()}}}},
-async payNew(c){return{t:L('Төлем','Платёж'),h:`<div class="grp gl">${inp(L('Сома, ₸','Сумма, ₸'),'am','','number')}${inp(L('Күні','Дата'),'dt',new Date().toISOString().slice(0,10),'date')}${inp(L('Ескертпе','Заметка'),'nt','')}</div><button class="btn" id="sv">${L('Сақтау','Сохранить')}</button>`,
- b(){$('#sv').onclick=async()=>{const a=+$('#am').value;if(!(a>0)){$('#am').focus();return}await put('payments',{id:uid(),projectId:c.pid,amount:a,date:new Date($('#dt').value||Date.now()).getTime(),note:$('#nt').value.trim()});back()}}}},
+async payNew(c){const ex=c.id?await get('payments',c.id):null,pid=ex?ex.projectId:c.pid;
+ return{t:ex?L('Төлемді түзету','Правка платежа'):L('Төлем','Платёж'),h:`<div class="grp gl">${inp(L('Сома, ₸','Сумма, ₸'),'am',ex?ex.amount:'','number')}${inp(L('Күні','Дата'),'dt',dIso(ex?ex.date:Date.now()),'date')}${inp(L('Ескертпе','Заметка'),'nt',ex?.note||'')}</div><button class="btn" id="sv">${L('Сақтау','Сохранить')}</button>${ex?`<button class="btn d" id="dl">${L('Төлемді жою','Удалить платёж')}</button>`:''}`,
+ b(){$('#sv').onclick=async()=>{const a=+$('#am').value;if(!(a>0)){$('#am').focus();return}await put('payments',{id:ex?ex.id:uid(),projectId:pid,amount:a,date:new Date(($('#dt').value||dIso(Date.now()))+'T12:00:00').getTime(),note:$('#nt').value.trim()});back()};
+  const d=$('#dl');if(d)d.onclick=async()=>{if(confirm(L('Төлемді жою керек пе?','Удалить платёж?'))){await del('payments',ex.id);back()}}}}},
 async clients(){const cs=(await all('clients')).sort((a,b)=>a.name.localeCompare(b.name));
  return{t:L('Клиенттер','Клиенты'),a:plus('c'),h:cs.length?`<div class="grp gl">${cs.map(c=>`<div class="row go" data-go="client|${c.id}"><div class="av">${esc(c.name[0]||'?')}</div><div class="t">${esc(c.name)}<small>${esc(c.phone||'')}</small></div></div>`).join('')}</div>`:`<div class="empty">${L('Клиент жоқ.','Клиентов нет.')}</div><button class="btn" id="n">${L('Клиент қосу','Добавить клиента')}</button>`,
  b(){bindPlus(()=>go('clientNew'));const n=$('#n');if(n)n.onclick=()=>go('clientNew')}}},
-async clientNew(){return{t:L('Жаңа клиент','Новый клиент'),h:`<div class="grp gl">${inp(L('Аты-жөні','Имя'),'nm','')}${inp(L('Телефон','Телефон'),'ph','','tel')}${inp(L('Мекенжай','Адрес'),'ad','')}${inp(L('Ескертпе','Заметка'),'nt','')}</div><button class="btn" id="sv">${L('Сақтау','Сохранить')}</button>`,
- b(){$('#sv').onclick=async()=>{const n=$('#nm').value.trim();if(!n){$('#nm').focus();return}await put('clients',{id:uid(),name:n,phone:$('#ph').value.trim(),address:$('#ad').value.trim(),note:$('#nt').value.trim(),date:Date.now()});back()}}}},
+async clientNew(c){const ex=c.id?await get('clients',c.id):null;
+ return{t:ex?L('Клиентті түзету','Правка клиента'):L('Жаңа клиент','Новый клиент'),h:`<div class="grp gl">${inp(L('Аты-жөні','Имя'),'nm',ex?.name||'')}${inp(L('Телефон','Телефон'),'ph',ex?.phone||'','tel')}${inp(L('Мекенжай','Адрес'),'ad',ex?.address||'')}${inp(L('Ескертпе','Заметка'),'nt',ex?.note||'')}</div><button class="btn" id="sv">${L('Сақтау','Сохранить')}</button>`,
+ b(){$('#sv').onclick=async()=>{const n=$('#nm').value.trim();if(!n){$('#nm').focus();return}await put('clients',{...(ex||{}),id:ex?ex.id:uid(),name:n,phone:$('#ph').value.trim(),address:$('#ad').value.trim(),note:$('#nt').value.trim(),date:ex?ex.date:Date.now()});back()}}}},
 async client(c){const k=await get('clients',c.id);if(!k){stack.pop();return VIEWS.clients()}const ps=(await all('projects')).filter(p=>p.clientId===k.id);
  return{t:k.name,h:`<div class="grp gl">${k.phone?`<div class="row"><span class="t">${L('Телефон','Телефон')}</span><a href="tel:${esc(k.phone)}" style="color:var(--bl);text-decoration:none"><b>${esc(k.phone)}</b></a></div>`:''}${k.address?`<div class="row"><span class="t">${L('Мекенжай','Адрес')}</span><b>${esc(k.address)}</b></div>`:''}${k.note?`<div class="row"><span class="t">${L('Ескертпе','Заметка')}</span><b>${esc(k.note)}</b></div>`:''}</div>
  <h3>${L('Объектілер','Объекты')}</h3>${ps.length?`<div class="grp gl">${ps.map(p=>`<div class="row go" data-go="project|${p.id}"><span class="t">${esc(p.title)}</span></div>`).join('')}</div>`:`<div class="note">—</div>`}
- <button class="btn d" id="dl">${L('Клиентті жою','Удалить клиента')}</button>`,
- b(){$('#dl').onclick=async()=>{if(!confirm(L('Клиентті жою керек пе? Объектілері қалады.','Удалить клиента? Объекты останутся.')))return;for(const p of ps)await put('projects',{...p,clientId:''});await del('clients',k.id);stack.pop();render()}}}},
+ <button class="btn s" id="ed">${L('Клиентті түзету','Править клиента')}</button><button class="btn d" id="dl">${L('Клиентті жою','Удалить клиента')}</button>`,
+ b(){$('#ed').onclick=()=>go('clientNew',{id:k.id});$('#dl').onclick=async()=>{if(!confirm(L('Клиентті жою керек пе? Объектілері қалады.','Удалить клиента? Объекты останутся.')))return;for(const p of ps)await put('projects',{...p,clientId:''});await del('clients',k.id);stack.pop();render()}}}},
 async room(c){const ex=c.id?await get('rooms',c.id):null,pid=ex?ex.projectId:c.pid;return roomView(ex,pid)},
 async estNew(c){const rooms=(await all('rooms')).filter(r=>r.projectId===c.pid);
- const E={type:'pvc',p:{...P.pvc},work:P.work,prof:P.prof,spotN:0,spot:P.spot,lustN:0,lust:P.lust};
+ const E={type:'pvc',p:{...P.pvc},work:P.work,prof:P.prof,spotN:0,spot:P.spot,lustN:0,lust:P.lust,q:{},x:{...P.ex},matOn:false,disc:0,adv:0};
  const F=[['roll',L('Рулон ені, м','Ширина рулона, м')],['stretch',L('Созылу, %','Растяжение, %')],['res',L('Әр жаққа қор, см','Запас на сторону, см')],['mat',L('Материал, ₸/м²','Материал, ₸/м²')]];
- const form=()=>`<div class="seg gl"><button data-ty="pvc" aria-pressed="${E.type==='pvc'}">ПВХ</button><button data-ty="fabric" aria-pressed="${E.type==='fabric'}">${L('Мата','Ткань')}</button></div>
- <h3>${L('Материал параметрлері','Параметры материала')}</h3><div class="grp gl">${F.map(([k,l])=>inp(l,'p_'+k,E.p[k],'number'))}</div>
+ const form=()=>`<div class="grp gl"><div class="row"><span class="t">${L('Материалды бөлек санау','Считать материал отдельно')}<small>${L('Қажет болса ғана. Негізгі есеп: монтаж.','Только если нужно. Основной расчёт: монтаж.')}</small></span><button id="mt" class="pill ${E.matOn?'gn':'bl'}" style="border:0;min-height:36px;min-width:64px">${E.matOn?L('Иә','Да'):L('Жоқ','Нет')}</button></div></div>${E.matOn?`<div class="seg gl" style="margin-top:12px"><button data-ty="pvc" aria-pressed="${E.type==='pvc'}">ПВХ</button><button data-ty="fabric" aria-pressed="${E.type==='fabric'}">${L('Мата','Ткань')}</button></div>
+ <h3>${L('Материал параметрлері','Параметры материала')}</h3><div class="grp gl">${F.map(([k,l])=>inp(l,'p_'+k,E.p[k],'number')).join('')}</div>`:''}
  <h3>${L('Бағалар','Цены')}</h3><div class="grp gl">${inp(L('Монтаж, ₸/м²','Монтаж, ₸/м²'),'e_work',E.work,'number')}${inp(L('Профиль, ₸/м','Профиль, ₸/м'),'e_prof',E.prof,'number')}${inp(L('Спот, дана','Споты, шт'),'e_spotN',E.spotN,'number')}${inp(L('Спот бағасы, ₸','Цена спота, ₸'),'e_spot',E.spot,'number')}${inp(L('Люстра, дана','Люстры, шт'),'e_lustN',E.lustN,'number')}${inp(L('Люстра бағасы, ₸','Цена люстры, ₸'),'e_lust',E.lust,'number')}</div>
+ <h3>${L('Профильдер мен қосымшалар (метраж)','Профили и допы (метраж)')}</h3><div class="note" style="margin-top:0">${L('Сол жақ: метраж, м. Оң жақ: баға, ₸/м.','Слева: метраж, м. Справа: цена, ₸/м.')}</div><div class="grp gl">${EX.map(([k,a,b])=>`<div class="row"><span class="t">${L(a,b)}</span><input id="q_${k}" type="number" inputmode="decimal" step="any" placeholder="м" value="${E.q[k]||''}" style="width:27%"><input id="x_${k}" type="number" inputmode="decimal" step="any" placeholder="₸/м" value="${E.x[k]||''}" style="width:27%"></div>`).join('')}</div>
+ <h3>${L('Жеңілдік және аванс','Скидка и аванс')}</h3><div class="grp gl">${inp(L('Жеңілдік, %','Скидка, %'),'e_disc',E.disc||'','number')}${inp(L('Аванс, ₸','Аванс, ₸'),'e_adv',E.adv||'','number')}</div>
+ <h3>${L('Көмекші','Помощник')}</h3><div class="grp gl" id="as"></div>
  <h3>${L('Қорытынды','Итого')}</h3><div id="sum"></div><button class="btn" id="sv">${L('Сметаны сақтау','Сохранить смету')}</button>`;
  return{t:L('Жаңа смета','Новая смета'),h:`<div id="ef"></div>`,b(){
-  const sum=()=>{const r=est(rooms,E);$('#sum').innerHTML=(r.warn?`<div class="warn">${L('Мата дәнекерленбейді: кей бөлмеге рулон ені жетпейді. Үлкенірек рулон таңдаңыз.','Ткань не сваривается: для части комнат не хватает ширины рулона. Выберите рулон шире.')}</div>`:'')+`<div class="grp gl">${r.lines.map(l=>`<div class="row"><span class="t">${esc(l[0])}</span><b>${money(l[1])}</b></div>`).join('')}<div class="row tot"><span class="t">${L('Жалпы','Всего')}</span><b>${money(r.total)}</b></div></div>`;return r};
+  const as_=r=>{$('#as').innerHTML=advice(rooms,E,r).map(a=>`<div class="row"><span class="t" style="${a.k==='w'?'color:var(--or)':''}">${esc(a.t)}</span>${a.btn?`<button class="pill bl" data-sp="${a.btn}" style="border:0;min-height:36px">${L('Қолдану','Применить')}</button>`:''}</div>`).join('');document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{E.spotN=+b.dataset.sp;$('#e_spotN').value=E.spotN;sum()})};
+  const sum=()=>{const r=est(rooms,E);$('#sum').innerHTML=(r.warn?`<div class="warn">${L('Мата дәнекерленбейді: кей бөлмеге рулон ені жетпейді. Үлкенірек рулон таңдаңыз.','Ткань не сваривается: для части комнат не хватает ширины рулона. Выберите рулон шире.')}</div>`:'')+`<div class="grp gl">${r.lines.map(l=>`<div class="row"><span class="t">${esc(l[0])}${l[2]?'<small>'+esc(l[2])+'</small>':''}</span><b>${money(l[1])}</b></div>`).join('')}${sumRows(r)}</div>`;as_(r);return r};
   const mount=()=>{$('#ef').innerHTML=form();sum();
+   $('#mt').onclick=()=>{E.matOn=!E.matOn;mount()};
    document.querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{E.type=b.dataset.ty;E.p={...P[E.type]};mount()});
-   $('#ef').oninput=e=>{const id=e.target.id,v=+e.target.value||0;if(id.startsWith('p_'))E.p[id.slice(2)]=v;else if(id.startsWith('e_'))E[id.slice(2)]=v;sum()};
-   $('#sv').onclick=async()=>{const r=est(rooms,E),id=uid();await put('estimates',{id,projectId:c.pid,date:Date.now(),type:E.type,p:E.p,lines:r.lines,rs:r.rs,A:r.A,total:r.total,warn:r.warn});stack.pop();go('estView',{id})}};mount()}}},
+   $('#ef').oninput=e=>{const id=e.target.id,v=+e.target.value||0;if(id.startsWith('p_'))E.p[id.slice(2)]=v;else if(id.startsWith('e_'))E[id.slice(2)]=v;else if(id.startsWith('q_'))E.q[id.slice(2)]=v;else if(id.startsWith('x_'))E.x[id.slice(2)]=v;sum()};
+   $('#sv').onclick=async()=>{const r=est(rooms,E),id=uid();await put('estimates',{id,projectId:c.pid,date:Date.now(),type:E.type,matOn:E.matOn,p:E.p,lines:r.lines,rs:r.rs,A:r.A,sum:r.sum,disc:r.disc,discAmt:r.discAmt,total:r.total,adv:r.adv,rest:r.rest,warn:r.warn});stack.pop();go('estView',{id})}};mount()}}},
 async estView(c){const e=await get('estimates',c.id);if(!e){stack.pop();return VIEWS.projects()}const p=await get('projects',e.projectId),cl=p&&p.clientId?await get('clients',p.clientId):null;
- return{t:L('Смета','Смета'),h:`<div class="po"><h2>TÖBE PRO · ${L('Смета','Смета')}</h2><p>${esc(p?.title||'')} ${cl?'· '+esc(cl.name):''}<br>${dstr(e.date)} · ${e.type==='pvc'?'ПВХ':L('Мата','Ткань')}</p></div>
- <div class="grp gl">${e.lines.map(l=>`<div class="row"><span class="t">${esc(l[0])}</span><b>${money(l[1])}</b></div>`).join('')}<div class="row tot"><span class="t">${L('Жалпы','Всего')}</span><b>${money(e.total)}</b></div></div>
+ return{t:L('Смета','Смета'),h:`<div class="note" style="margin:0 4px 8px">${esc(p?.title||'')}${cl?' · '+esc(cl.name):''} · ${dstr(e.date)}${e.matOn!==false?' · '+(e.type==='pvc'?'ПВХ':L('Мата','Ткань')):''}</div>
+ <div class="grp gl">${e.lines.map(l=>`<div class="row"><span class="t">${esc(l[0])}${l[2]?'<small>'+esc(l[2])+'</small>':''}</span><b>${money(l[1])}</b></div>`).join('')}${sumRows(e)}</div>
  <div class="note noprint">${L('Бағалар сақталған кездегідей қалады, прайс өзгерсе де өзгермейді.','Цены остаются как при сохранении и не меняются при изменении прайса.')} ${dstr(e.date)}</div>
  ${e.warn?`<div class="warn noprint">${L('Ескерту: мата үшін рулон ені жеткіліксіз болған.','Внимание: для ткани не хватало ширины рулона.')}</div>`:''}
- <button class="btn noprint" id="pr">PDF / ${L('Басып шығару','Печать')}</button><button class="btn d noprint" id="dl">${L('Сметаны жою','Удалить смету')}</button>
- <div class="note noprint">${L('PDF: ашылған терезеде «Бөлісу» немесе PDF сақтауды таңдаңыз.','PDF: в открывшемся окне выберите «Поделиться» или сохранение в PDF.')}</div>`,
- b(){$('#pr').onclick=()=>print();$('#dl').onclick=async()=>{if(confirm(L('Сметаны жою керек пе?','Удалить смету?'))){await del('estimates',e.id);back()}}}}},
+ <div id="pm"><button class="btn" id="pr">${L('PDF жасау және бөлісу','Создать PDF и поделиться')}</button></div><button class="btn d noprint" id="dl">${L('Сметаны жою','Удалить смету')}</button>`,
+ b(){$('#pr').onclick=()=>makePDF(e,p,cl);$('#dl').onclick=async()=>{if(confirm(L('Сметаны жою керек пе?','Удалить смету?'))){await del('estimates',e.id);back()}}}}},
 async settings(){const F=['roll','stretch','res','mat'],N={roll:L('Рулон ені, м','Ширина рулона, м'),stretch:L('Созылу, %','Растяжение, %'),res:L('Әр жаққа қор, см','Запас на сторону, см'),mat:L('Материал, ₸/м²','Материал, ₸/м²')};
  return{t:L('Баптау','Настройки'),h:`<div class="seg gl" id="th">${['auto','light','dark'].map(k=>`<button data-t="${k}" aria-pressed="${P.theme===k}">${{auto:L('Авто','Авто'),light:L('Жарық','Светлая'),dark:L('Қараңғы','Тёмная')}[k]}</button>`).join('')}</div>
  <div class="warn">${L('Мұндағы сандар тек мысал. Созылу мен қорды материал өндірушісіне қарай өзіңіз өзгертіңіз.','Эти числа только пример. Растяжение и запас задайте сами по производителю материала.')}</div>
- ${['pvc','fabric'].map(t=>`<h3>${t==='pvc'?'ПВХ':L('Мата','Ткань')}</h3><div class="grp gl">${F.map(k=>inp(N[k],t+'_'+k,P[t][k],'number'))}</div>`).join('')}
+ ${['pvc','fabric'].map(t=>`<h3>${t==='pvc'?'ПВХ':L('Мата','Ткань')}</h3><div class="grp gl">${F.map(k=>inp(N[k],t+'_'+k,P[t][k],'number')).join('')}</div>`).join('')}
  <h3>${L('Бағалар','Цены')}</h3><div class="grp gl">${inp(L('Монтаж, ₸/м²','Монтаж, ₸/м²'),'s_work',P.work,'number')}${inp(L('Профиль, ₸/м','Профиль, ₸/м'),'s_prof',P.prof,'number')}${inp(L('Спот, ₸','Спот, ₸'),'s_spot',P.spot,'number')}${inp(L('Люстра, ₸','Люстра, ₸'),'s_lust',P.lust,'number')}</div>
+ <h3>${L('Метраж бағалары, ₸/м','Цены за метр, ₸/м')}</h3><div class="grp gl">${EX.map(([k,a,b])=>inp(L(a,b),'sx_'+k,P.ex[k],'number')).join('')}</div>
+ <h3>${L('Көмекші параметрлері','Параметры помощника')}</h3><div class="grp gl">${inp(L('Бір спотқа, м²','м² на один спот'),'s_spotArea',P.spotArea,'number')}${inp(L('Қалдық ескерту шегі, %','Порог отхода, %'),'s_wasteWarn',P.wasteWarn,'number')}</div><div class="note">${L('Мысал сандар. Өз тәжірибеңізге қарай өзгертіңіз.','Примерные числа. Измените под свой опыт.')}</div>
+ <h3>${L('PDF және байланыс','PDF и контакты')}</h3><div class="grp gl">${inp(L('Фирма атауы','Название фирмы'),'s_company',P.company,'text')}${inp(L('Телефон','Телефон'),'s_phone',P.phone,'tel')}</div><div class="note">${L('Смета PDF-інің жоғарғы жағында логотипімен бірге шығады.','Выводится вверху PDF-сметы вместе с логотипом.')}</div>
  <h3>${L('Резервтік көшірме','Резервная копия')}</h3><div class="note" style="margin-top:0">${L('Деректер тек осы телефонда сақталады. Көшірмені жиі жасаңыз.','Данные хранятся только на этом телефоне. Делайте копию чаще.')}</div>
- <button class="btn" id="ex">${L('Көшірме жасау','Сделать копию')}</button><button class="btn d" id="im">${L('Көшірмеден қалпына келтіру','Восстановить из копии')}</button><input type="file" id="fl" accept=".json,application/json" hidden><div class="note" id="ms"></div>`,
+ <button class="btn" id="ex">${L('Көшірме жасау','Сделать копию')}</button><button class="btn d" id="im">${L('Көшірмеден қалпына келтіру','Восстановить из копии')}</button><input type="file" id="fl" accept=".json,application/json" hidden><div class="note" id="ms">${L('Соңғы көшірме: ','Последняя копия: ')}${P.lastBackup?dstr(P.lastBackup):L('әлі жоқ','ещё нет')}</div>`,
  b(){$('#th').onclick=e=>{const b=e.target.closest('button');if(b){P.theme=b.dataset.t;savePrefs();render()}};
-  document.querySelector('main').oninput=e=>{const id=e.target.id,v=+e.target.value||0,m=id.match(/^(pvc|fabric)_(.+)$/);if(m)P[m[1]][m[2]]=v;else if(id.startsWith('s_'))P[id.slice(2)]=v;else return;savePrefs()};
-  $('#ex').onclick=async()=>{const d={app:'TOBE-PRO',v:1,at:new Date().toISOString(),stores:{}};for(const s of STORES)d.stores[s]=await all(s);const n=`tobe-pro-${d.at.slice(0,10)}.json`,f=new File([JSON.stringify(d)],n,{type:'application/json'});
-   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:n});return}}catch(x){if(x&&x.name==='AbortError')return}
-   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+  document.querySelector('main').oninput=e=>{const id=e.target.id,v=+e.target.value||0,m=id.match(/^(pvc|fabric)_(.+)$/);if(id==='s_company'||id==='s_phone')P[id.slice(2)]=e.target.value;else if(m)P[m[1]][m[2]]=v;else if(id.startsWith('s_'))P[id.slice(2)]=v;else if(id.startsWith('sx_'))P.ex[id.slice(3)]=v;else return;savePrefs()};
+  $('#ex').onclick=async()=>{if(await doBackup())render()};
   $('#im').onclick=()=>$('#fl').click();
   $('#fl').onchange=async e=>{const f=e.target.files[0];if(!f||!confirm(L('Қазіргі деректер ауыстырылады. Жалғастыру керек пе?','Текущие данные будут заменены. Продолжить?')))return;
    try{const d=JSON.parse(await f.text());if(d.app!=='TOBE-PRO')throw 0;for(const s of STORES){for(const r of await all(s))await del(s,r.id);for(const r of d.stores[s]||[])await put(s,r)}const pr=await get('settings','prefs');if(pr){const{id,...q}=pr;P={...P,...q}}$('#ms').textContent=L('Қалпына келтірілді.','Восстановлено.');}catch{$('#ms').textContent=L('Файл дұрыс емес.','Неверный файл.')}}}}}
 };
 // ---- room editor
-function roomView(ex,pid){const R={name:ex?.name||'',pts:ex?ex.pts.map(q=>({...q})):[],closed:!!ex,step:ex?.step||0.5};
- let cv,cx,W=0,H=300,PX=25;const off={x:25,y:25},css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim(),ready=()=>R.closed&&R.pts.length>=3;
- return{t:ex?ex.name:L('Жаңа бөлме','Новая комната'),h:`${`<div class="grp gl">${inp(L('Бөлме атауы','Название'),'nm',R.name)}</div>`}
- <h3>${L('Төртбұрышты бөлме','Прямоугольная комната')}</h3><div class="grp gl">${inp(L('Ұзындығы, м','Длина, м'),'rl','4.2','number')}${inp(L('Ені, м','Ширина, м'),'rw','3.1','number')}</div><button class="btn" id="mk">${L('Контур жасау','Создать контур')}</button>
- <h3>${L('Немесе қолмен сызыңыз','Или рисуйте вручную')}</h3><div class="seg gl" id="sg">${[.1,.25,.5].map(s=>`<button data-s="${s}" aria-pressed="${R.step===s}">${s*100} ${L('см','см')}</button>`).join('')}</div><div class="note" style="margin:0 4px 8px">${L('Тордың бір торының өлшемі. Бұрыштарды басыңыз.','Размер клетки сетки. Нажимайте на углы.')}</div>
- <canvas class="gl" id="cv"></canvas><div class="tools"><button class="gl" id="un">${L('Артқа','Назад')}</button><button class="gl" id="cl">${L('Жабу','Замкнуть')}</button><button class="gl" id="cr">${L('Тазалау','Очистить')}</button></div><div id="geo"></div>`,
+function roomView(ex,pid){const wm=!ex||!!ex.walls,R={name:ex?ex.name:'',mode:wm?'walls':'grid',pts:ex&&!ex.walls?ex.pts.map(q=>({...q})):[],closed:!!(ex&&!ex.walls),step:ex?.step||0.5,walls:ex&&ex.walls?ex.walls.map(w=>({...w})):[]};
+ let cv,cx,W=0,H=300,PX=25;const off={x:25,y:25},css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+ const cur=()=>{if(R.mode==='grid')return{pts:R.pts,closed:R.closed&&R.pts.length>=3,err:0};if(!R.walls.length)return{pts:[],closed:false,err:0};
+  const wp=wallsPts(R.walls.map(w=>({len:+w.len||0,turn:w.turn}))),closed=R.walls.length>=3&&wp.err<0.02&&R.walls.every(w=>+w.len>0);return{pts:closed?wp.pts:[...wp.pts,wp.end],closed,err:wp.err}};
+ return{t:ex?ex.name:L('Жаңа бөлме','Новая комната'),h:`<div class="grp gl">${inp(L('Бөлме атауы','Название'),'nm',R.name)}</div>
+ <div class="seg gl" id="md" style="margin-top:12px"><button data-m="walls" aria-pressed="${R.mode==='walls'}">${L('Қабырғалар (дәл)','Стены (точно)')}</button><button data-m="grid" aria-pressed="${R.mode==='grid'}">${L('Торда сызу','Рисовать на сетке')}</button></div>
+ <canvas class="gl" id="cv" style="margin-top:6px"></canvas><div id="cst"></div>
+ <div id="wm" style="${R.mode==='walls'?'':'display:none'}"><h3>${L('Төртбұрышты бөлме','Прямоугольная комната')}</h3><div class="grp gl">${inp(L('Ұзындығы, м','Длина, м'),'rl','','number')}${inp(L('Ені, м','Ширина, м'),'rw','','number')}</div><button class="btn s" id="mk">${L('Қабырғаларды жасау','Создать стены')}</button>
+  <h3>${L('Қабырғалар','Стены')}</h3><div class="note" style="margin:0 4px 8px">${L('Бөлмені бір бағытпен айналыңыз: әр қабырғаның ұзындығын және одан кейінгі бұрылысты (↱ оңға / ↰ солға) таңдаңыз. Бұрыштар 90°. Соңғы қабырғаны «Автожабу» өзі есептейді.','Обходите комнату в одну сторону: длина каждой стены и поворот после неё (↱ вправо / ↰ влево). Углы 90°. Последнюю стену посчитает «Автозамкнуть».')}</div>
+  <div class="grp gl" id="wl"></div><div class="tools"><button class="gl" id="aw">+ ${L('Қабырға','Стена')}</button><button class="gl" id="dw">${L('Соңғысын жою','Удалить посл.')}</button><button class="gl" id="ac">${L('Автожабу','Автозамкнуть')}</button></div></div>
+ <div id="gm" style="${R.mode==='grid'?'':'display:none'}"><h3>${L('Тор өлшемі','Шаг сетки')}</h3><div class="seg gl" id="sg">${[.1,.25,.5].map(s=>`<button data-s="${s}" aria-pressed="${R.step===s}">${s*100} см</button>`).join('')}</div><div class="note" style="margin:6px 4px 0">${L('Бұрыштарды басыңыз. Бастапқы нүктені қайта басса, контур жабылады.','Нажимайте на углы. Повторное нажатие на первую точку замыкает контур.')}</div>
+  <div class="tools"><button class="gl" id="un">${L('Артқа','Назад')}</button><button class="gl" id="cl">${L('Жабу','Замкнуть')}</button><button class="gl" id="cr">${L('Тазалау','Очистить')}</button></div></div>
+ <div id="geo"></div>${ex?`<button class="btn d" id="dr">${L('Бөлмені жою','Удалить комнату')}</button>`:''}`,
  b(){cv=$('#cv');cx=cv.getContext('2d');
   const size=()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)};
-  const info=()=>{const g=$('#geo');if(!ready()){g.innerHTML=R.pts.length?`<div class="note">${L('Контурды «Жабу» арқылы аяқтаңыз (кемінде 3 нүкте).','Замкните контур кнопкой «Замкнуть» (минимум 3 точки).')}</div>`:'';return}
-   const bb=bbox(R.pts);g.innerHTML=`<h3>${L('Нәтиже','Результат')}</h3><div class="grp gl"><div class="row"><span class="t">${L('Ауданы','Площадь')}</span><b>${fmt(area(R.pts))} м²</b></div><div class="row"><span class="t">${L('Периметр','Периметр')}</span><b>${fmt(peri(R.pts))} м</b></div><div class="row"><span class="t">${L('Габарит','Габарит')}</span><b>${fmt(bb.w)} × ${fmt(bb.h)} м</b></div></div><button class="btn" id="sv">${L('Бөлмені сақтау','Сохранить комнату')}</button>`;
-   $('#sv').onclick=async()=>{R.name=$('#nm').value.trim()||L('Бөлме','Комната');await put('rooms',{id:ex?.id||uid(),projectId:pid,name:R.name,pts:R.pts,step:R.step,date:Date.now()});back()}};
+  const info=()=>{const C=cur(),g=$('#geo'),cs=$('#cst');
+   cs.innerHTML=R.mode==='walls'&&R.walls.length?(C.closed?`<div class="note" style="color:var(--gn)">✓ ${L('Контур жабық','Контур замкнут')}</div>`:`<div class="note" style="color:var(--or)">${L('Контур әлі жабылған жоқ. Ашықтық: ','Контур не замкнут. Зазор: ')}${fmt(C.err)} м</div>`):'';
+   if(!C.closed){g.innerHTML=R.mode==='grid'&&R.pts.length?`<div class="note">${L('Контурды «Жабу» арқылы аяқтаңыз (кемінде 3 нүкте).','Замкните контур кнопкой «Замкнуть» (минимум 3 точки).')}</div>`:'';return}
+   const bb=bbox(C.pts);g.innerHTML=`<h3>${L('Нәтиже','Результат')}</h3><div class="grp gl"><div class="row"><span class="t">${L('Ауданы','Площадь')}</span><b>${fmt(area(C.pts))} м²</b></div><div class="row"><span class="t">${L('Периметр','Периметр')}</span><b>${fmt(peri(C.pts))} м</b></div><div class="row"><span class="t">${L('Габарит','Габарит')}</span><b>${fmt(bb.w)} × ${fmt(bb.h)} м</b></div></div><button class="btn" id="sv">${L('Бөлмені сақтау','Сохранить комнату')}</button>`;
+   $('#sv').onclick=async()=>{const n=$('#nm').value.trim()||L('Бөлме','Комната'),rec={id:ex?ex.id:uid(),projectId:pid,name:n,pts:C.pts,step:R.step,date:Date.now()};if(R.mode==='walls')rec.walls=R.walls.map(w=>({len:+w.len,turn:w.turn}));await put('rooms',rec);back()}};
   const draw=()=>{size();cx.clearRect(0,0,W,H);cx.strokeStyle=css('--sep');cx.lineWidth=1;
    for(let x=0;x<=W;x+=PX){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke()}for(let y=0;y<=H;y+=PX){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
-   const bl=css('--bl'),Q=R.pts.map(q=>({x:q.x/R.step*PX+off.x,y:q.y/R.step*PX+off.y}));
-   if(!Q.length){cx.fillStyle=css('--mu');cx.font='15px -apple-system,system-ui';cx.fillText(L('Бұрышты басыңыз','Нажмите на угол'),16,28);info();return}
-   cx.strokeStyle=bl;cx.lineWidth=3;cx.lineJoin='round';cx.beginPath();Q.forEach((q,i)=>i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y));if(R.closed){cx.closePath();cx.fillStyle=bl+'30';cx.fill()}cx.stroke();
-   cx.font='600 12px -apple-system,system-ui';cx.fillStyle=css('--ink');cx.textAlign='center';const n=Q.length,lim=R.closed?n:n-1;
-   for(let i=0;i<lim;i++){const a=Q[i],b=Q[(i+1)%n],A=R.pts[i],B=R.pts[(i+1)%n];cx.fillText(fmt(Math.hypot(A.x-B.x,A.y-B.y))+' м',(a.x+b.x)/2,(a.y+b.y)/2-7)}
+   const C=cur(),pts=C.pts,bl=css('--bl');let Q=[];
+   if(R.mode==='grid')Q=pts.map(q=>({x:q.x/R.step*PX+off.x,y:q.y/R.step*PX+off.y}));
+   else if(pts.length>1){const b0=bbox(pts),w=Math.max(b0.w,.01),h=Math.max(b0.h,.01),sc=Math.min((W-90)/w,(H-90)/h),mx=Math.min(...pts.map(q=>q.x)),my=Math.min(...pts.map(q=>q.y)),ox=(W-w*sc)/2,oy=(H-h*sc)/2;Q=pts.map(q=>({x:ox+(q.x-mx)*sc,y:oy+(q.y-my)*sc}))}
+   if(!Q.length){cx.fillStyle=css('--mu');cx.font='15px -apple-system,system-ui';cx.fillText(R.mode==='grid'?L('Бұрышты басыңыз','Нажмите на угол'):L('Қабырға ұзындықтарын енгізіңіз','Введите длины стен'),16,28);info();return}
+   cx.strokeStyle=bl;cx.lineWidth=3;cx.lineJoin='round';cx.beginPath();Q.forEach((q,i)=>i?cx.lineTo(q.x,q.y):cx.moveTo(q.x,q.y));if(C.closed){cx.closePath();cx.fillStyle=bl+'30';cx.fill()}cx.stroke();
+   cx.font='600 12px -apple-system,system-ui';cx.fillStyle=css('--ink');cx.textAlign='center';const n=Q.length,lim=C.closed?n:n-1;
+   for(let i=0;i<lim;i++){const a=Q[i],b=Q[(i+1)%n],A=pts[i],B=pts[(i+1)%n],l=Math.hypot(A.x-B.x,A.y-B.y);if(l>0.001)cx.fillText(fmt(l)+' м',(a.x+b.x)/2,(a.y+b.y)/2-7)}
    Q.forEach((q,i)=>{cx.fillStyle=i?bl:css('--or');cx.beginPath();cx.arc(q.x,q.y,i?5:7,0,7);cx.fill()});info()};
-  cv.addEventListener('pointerdown',e=>{if(R.closed)return;const r=cv.getBoundingClientRect(),q={x:Math.round((e.clientX-r.left-off.x)/PX)*R.step,y:Math.round((e.clientY-r.top-off.y)/PX)*R.step},l=R.pts[R.pts.length-1];
+  const renderWalls=()=>{$('#wl').innerHTML=R.walls.length?R.walls.map((w,i)=>`<div class="row"><span class="t">${i+1}.</span><input data-w="${i}" type="number" inputmode="decimal" step="any" placeholder="м" value="${w.len||''}" style="width:34%"><button data-t="${i}" class="pill bl" style="border:0;min-height:40px;min-width:84px;font-size:15px">${w.turn==='L'?'↰ '+L('солға','влево'):'↱ '+L('оңға','вправо')}</button></div>`).join(''):`<div class="row"><span class="t" style="color:var(--mu)">${L('Қабырға жоқ','Стен нет')}</span></div>`;draw()};
+  $('#md').onclick=e=>{const b=e.target.closest('button');if(!b)return;R.mode=b.dataset.m;document.querySelectorAll('#md button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#wm').style.display=R.mode==='walls'?'':'none';$('#gm').style.display=R.mode==='grid'?'':'none';draw()};
+  $('#wl').onclick=e=>{const b=e.target.closest('[data-t]');if(b){const w=R.walls[+b.dataset.t];w.turn=w.turn==='L'?'R':'L';renderWalls()}};
+  $('#wl').oninput=e=>{const i=e.target.dataset.w;if(i!==undefined){R.walls[+i].len=+e.target.value||0;draw()}};
+  $('#aw').onclick=()=>{R.walls.push({len:0,turn:'R'});renderWalls();const f=document.querySelector('[data-w="'+(R.walls.length-1)+'"]');if(f)f.focus()};
+  $('#dw').onclick=()=>{R.walls.pop();renderWalls()};
+  $('#ac').onclick=()=>{if(!R.walls.length||R.walls.some(w=>!(+w.len>0)))return;const wp=wallsPts(R.walls.map(w=>({len:+w.len,turn:w.turn}))),gx=-wp.end.x,gy=-wp.end.y,l=gx*DX[wp.d]+gy*DY[wp.d],pp=Math.abs(gx*DY[wp.d]-gy*DX[wp.d]);
+   if(wp.err<0.02)return;if(l>0.005&&pp<0.01){R.walls.push({len:Math.round(l*1000)/1000,turn:'R'});renderWalls()}else $('#cst').innerHTML=`<div class="warn">${L('Автожабу мүмкін емес: соңғы қабырға бір түзу бойымен жабылмайды. Қабырғаларды тексеріңіз.','Автозамыкание невозможно: последняя стена не замыкается по одной прямой. Проверьте стены.')}</div>`};
+  $('#mk').onclick=()=>{const l=+$('#rl').value,w=+$('#rw').value;if(!(l>0&&w>0))return;R.walls=[{len:l,turn:'R'},{len:w,turn:'R'},{len:l,turn:'R'},{len:w,turn:'R'}];renderWalls()};
+  cv.addEventListener('pointerdown',e=>{if(R.mode!=='grid'||R.closed)return;const r=cv.getBoundingClientRect(),q={x:Math.round((e.clientX-r.left-off.x)/PX)*R.step,y:Math.round((e.clientY-r.top-off.y)/PX)*R.step},l=R.pts[R.pts.length-1];
    if(l&&l.x===q.x&&l.y===q.y)return;if(R.pts.length>2&&q.x===R.pts[0].x&&q.y===R.pts[0].y)R.closed=true;else R.pts.push(q);draw()});
   $('#sg').onclick=e=>{const b=e.target.closest('button');if(!b)return;R.step=+b.dataset.s;R.pts=[];R.closed=false;document.querySelectorAll('#sg button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()};
   $('#un').onclick=()=>{R.closed=false;R.pts.pop();draw()};$('#cl').onclick=()=>{if(R.pts.length>=3)R.closed=true;draw()};$('#cr').onclick=()=>{R.pts=[];R.closed=false;draw()};
-  $('#mk').onclick=()=>{const l=+$('#rl').value,w=+$('#rw').value;if(!(l>0&&w>0))return;size();R.pts=[{x:0,y:0},{x:l,y:0},{x:l,y:w},{x:0,y:w}];R.closed=true;R.step=Math.max(l/Math.floor((W-50)/PX),w/Math.floor((H-50)/PX));document.querySelectorAll('#sg button').forEach(x=>x.setAttribute('aria-pressed','false'));draw()};
-  draw()}}}
+  const dr=$('#dr');if(dr)dr.onclick=async()=>{if(confirm(L('Бөлмені жою керек пе?','Удалить комнату?'))){await del('rooms',ex.id);back()}};
+  renderWalls()}}}
 // ---- start
-(async()=>{try{const pr=await get('settings','prefs');if(pr){const{id,...q}=pr;P={...P,...q,pvc:{...P.pvc,...q.pvc},fabric:{...P.fabric,...q.fabric}}}}catch{}
+(async()=>{try{const pr=await get('settings','prefs');if(pr){const{id,...q}=pr;P={...P,...q,pvc:{...P.pvc,...q.pvc},fabric:{...P.fabric,...q.fabric},ex:{...P.ex,...q.ex}}}}catch{}
  try{navigator.storage?.persist?.()}catch{}
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
  render()})();
